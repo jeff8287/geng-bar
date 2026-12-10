@@ -24,7 +24,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          # package-lock.json comes from npm 11, and npm 10 (Node 22) rejects it in npm ci.
+          node-version: 24
       - name: Install, test and build
         working-directory: frontend
         env:
