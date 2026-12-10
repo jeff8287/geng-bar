@@ -30,13 +30,6 @@ async function fetchUserWithToken(token: string): Promise<User> {
   }
 }
 
-export async function guestLogin(nickname: string): Promise<LoginResponse> {
-  const response = await client.post<TokenResponse>('/auth/guest', { nickname })
-  const { access_token, token_type } = response.data
-  const user = await fetchUserWithToken(access_token)
-  return { access_token, token_type, user }
-}
-
 export async function adminLogin(username: string, password: string): Promise<LoginResponse> {
   const response = await client.post<TokenResponse>('/auth/admin/login', { username, password })
   const { access_token, token_type } = response.data

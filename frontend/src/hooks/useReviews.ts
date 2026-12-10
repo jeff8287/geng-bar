@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { getReviews, createReview } from '../api/reviews'
+import { getReviews, createReview, type NewReview } from '../api/reviews'
 
 export function useReviews(cocktailId: number | undefined) {
   return useQuery({
@@ -12,11 +12,12 @@ export function useReviews(cocktailId: number | undefined) {
 export function useCreateReview(cocktailId: number) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (data: { rating: number; comment?: string }) =>
-      createReview(cocktailId, data),
+    mutationFn: ({ review, turnstileToken }: { review: NewReview; turnstileToken: string }) =>
+      createReview(cocktailId, review, turnstileToken),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['reviews', cocktailId] })
       queryClient.invalidateQueries({ queryKey: ['cocktail', cocktailId] })
+      queryClient.invalidateQueries({ queryKey: ['menu'] })
     },
   })
 }

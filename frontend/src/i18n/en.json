@@ -41,6 +41,7 @@
     "flavorProfile": "Flavor Profile",
     "garnish": "Garnish",
     "reviews": "Reviews",
+    "trial": "Trial recipe",
     "loading": "Loading...",
     "error": "Error",
     "notFound": "Cocktail not found.",
@@ -57,7 +58,26 @@
     "selectRating": "Please select a rating.",
     "submitError": "Could not submit review. Please try again.",
     "thanks": "Thanks for your review!",
-    "noReviews": "No reviews yet. Be the first!"
+    "noReviews": "No reviews yet. Be the first!",
+    "publicNote": "Anyone can see your nickname and comment.",
+    "humanCheck": "Please finish the human check before submitting.",
+    "humanCheckFailed": "The human check failed. Please do it again and submit.",
+    "tooMany": "Too many reviews are coming in. Please try again in a few minutes.",
+    "adjust": {
+      "title": "Next time, make it (optional)",
+      "sweetness": "Sweet",
+      "sourness": "Sour",
+      "strength": "Strong",
+      "less": "Less",
+      "right": "Just right",
+      "more": "More"
+    },
+    "verdict": {
+      "title": "This recipe is on trial. Should it join the menu? (optional)",
+      "keep": "Keep it",
+      "revise": "Needs a tweak",
+      "drop": "Drop it"
+    }
   },
   "admin": {
     "dashboard": "Dashboard",

@@ -1,5 +1,6 @@
 import { useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import Header from '../components/layout/Header'
 import MobileNav from '../components/layout/MobileNav'
 import FlavorChart from '../components/menu/FlavorChart'
@@ -25,6 +26,7 @@ export default function CocktailDetailPage() {
   const { id } = useParams<{ id: string }>()
   const numId = id ? Number(id) : undefined
   const { isAdmin } = useAuth()
+  const { t } = useTranslation()
   const { data: cocktail, isLoading: loading, error: cocktailError } = useCocktailDetail(numId)
   const { data: reviews = [] } = useReviews(numId)
   const { data: allIngredients = [] } = useIngredients({ refetchInterval: 30_000, enabled: isAdmin })
@@ -99,6 +101,11 @@ export default function CocktailDetailPage() {
                 {cocktail.difficulty && (
                   <span className="badge bg-bar-card border border-bar-border text-gray-500">
                     {cocktail.difficulty}
+                  </span>
+                )}
+                {cocktail.is_trial && (
+                  <span className="badge bg-bar-gold/10 border border-bar-gold/40 text-bar-gold">
+                    {t('detail.trial')}
                   </span>
                 )}
               </div>
@@ -190,7 +197,7 @@ export default function CocktailDetailPage() {
             {/* Reviews */}
             <section className="mb-6">
               <h2 className="text-bar-gold font-semibold text-sm uppercase tracking-wider mb-3">Reviews</h2>
-              <ReviewForm cocktailId={cocktail.id} />
+              <ReviewForm cocktailId={cocktail.id} isTrial={cocktail.is_trial ?? false} />
               <div className="mt-4">
                 <ReviewList reviews={reviews} />
               </div>

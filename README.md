@@ -3,6 +3,8 @@
 홈 칵테일 바를 위한 메뉴 관리 및 주문 지원 웹 애플리케이션.
 보유한 재료(stock)를 기반으로 제조 가능한 칵테일을 자동으로 필터링하고, 게스트에게 메뉴를 제공합니다.
 
+- **공개 사이트**: https://jeff8287.github.io/geng-bar/ (GitHub Pages)
+
 ## 주요 기능
 
 - **칵테일 메뉴** — 카테고리별 브라우징, 검색, 재료 기반 가용성 필터링
@@ -20,6 +22,34 @@
 | Backend | FastAPI, SQLAlchemy 2.0, Pydantic v2, Alembic |
 | Database | PostgreSQL 15 |
 | Infra | Docker Compose |
+| 공개 사이트 | GitHub Pages, Supabase (Postgres, Edge Function), Cloudflare Turnstile |
+
+## 공개 사이트와 Supabase
+
+게스트 화면(메뉴, 칵테일 상세, 리뷰)은 GitHub Pages에서 서비스하고, 데이터는 다른 프로젝트(bjcp-app, beer)와 함께 쓰는 Supabase 프로젝트(ref `vhpblcsonyygiyinjbzy`)에서 읽습니다. 이 앱의 테이블은 모두 `cocktail_`로 시작합니다.
+
+| 대상 | 내용 | 정의 |
+|------|------|------|
+| `cocktail_recipes`, `cocktail_ingredients`, `cocktail_recipe_ingredients` | 메뉴 원본. 누구나 읽을 수 있고, 수정은 Supabase 대시보드에서 합니다 | `supabase/cocktail_menu.sql` |
+| `cocktail_tastings` | 게스트 리뷰(별점, 단맛·신맛·도수 조정 의견, 코멘트, 시험 레시피 채택 의견). 누구나 읽을 수 있습니다 | `supabase/cocktail_tastings.sql` |
+| `cocktail_menu` (view) | 레시피에 제조 가능 여부와 평균 별점을 붙인 메뉴 | `supabase/cocktail_menu_view.sql` |
+| Edge Function `cocktail-submit` | Cloudflare Turnstile 사람 확인을 통과한 리뷰만 저장. 브라우저는 테이블에 직접 쓸 수 없습니다 | `supabase/functions/cocktail-submit/` |
+
+- 재료의 `status`를 `out_of_stock`으로 바꾸면 그 재료가 꼭 필요한 칵테일이 메뉴에서 품절로 표시됩니다.
+- `cocktail_recipes.is_trial`을 켠 시험 레시피는 리뷰 양식에서 메뉴 채택 의견도 함께 받습니다.
+- Turnstile 위젯은 beer 사이트와 함께 쓰며(호스트 `jeff8287.github.io`), 리뷰 양식은 action `cocktail-tasting`으로 토큰을 받습니다. 사람 확인은 공개 사이트에서만 통과합니다.
+- `master`에 `frontend/` 변경을 올리면 `.github/workflows/deploy.yml`이 테스트, 빌드, 배포를 합니다.
+- 관리자 화면(재고, 칵테일 관리)은 아직 로컬 FastAPI 백엔드와 로컬 Postgres를 쓰며, 게스트 메뉴에는 반영되지 않습니다. 그래서 로그인 화면에서 관리자 입구를 숨겨 두었습니다.
+
+SQL과 함수를 다시 적용할 때:
+
+```bash
+supabase link --project-ref vhpblcsonyygiyinjbzy
+supabase db query --linked -f supabase/cocktail_menu.sql
+supabase db query --linked -f supabase/cocktail_tastings.sql
+supabase db query --linked -f supabase/cocktail_menu_view.sql
+supabase functions deploy cocktail-submit --project-ref vhpblcsonyygiyinjbzy --use-api
+```
 
 ## 프로젝트 구조
 
@@ -42,9 +72,11 @@ cocktail/
 │   │   ├── pages/             # LoginPage, MenuPage, CocktailDetailPage, Admin*
 │   │   ├── components/        # 재사용 컴포넌트
 │   │   ├── contexts/          # AuthContext
-│   │   ├── api/               # API 클라이언트
+│   │   ├── api/               # Supabase 클라이언트(게스트 화면), FastAPI 클라이언트(관리자 화면)
 │   │   └── types/             # TypeScript 타입
 │   └── package.json
+├── supabase/                  # 공개 사이트용 테이블 정의와 Edge Function
+├── .github/workflows/         # GitHub Pages 배포
 ├── stock.yaml                 # 보유 재료 목록
 ├── menu-all.md                # 전체 메뉴 데이터
 ├── docker-compose.yml
@@ -84,7 +116,11 @@ npm run dev
 # → http://localhost:5173
 ```
 
+게스트 화면은 백엔드 없이도 Supabase에서 메뉴와 리뷰를 읽습니다. 리뷰 등록은 사람 확인 때문에 공개 사이트에서만 됩니다.
+
 ## API 엔드포인트
+
+로컬 FastAPI 백엔드의 엔드포인트입니다. 프런트의 게스트 화면은 더 이상 메뉴, 리뷰, 게스트 접속 엔드포인트를 부르지 않습니다.
 
 | Method | Path | 설명 | 인증 |
 |--------|------|------|------|

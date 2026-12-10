@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import React, { createContext, useContext, useState, useCallback } from 'react'
 import type { User } from '../types'
 
 interface AuthContextValue {
@@ -6,7 +6,8 @@ interface AuthContextValue {
   user: User | null
   isAdmin: boolean
   isAuthenticated: boolean
-  login: (token: string, user: User) => void
+  // Guests enter with a nickname only and have no token.
+  login: (token: string | null, user: User) => void
   logout: () => void
 }
 
@@ -23,8 +24,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   })
 
-  const login = useCallback((newToken: string, newUser: User) => {
-    localStorage.setItem('token', newToken)
+  const login = useCallback((newToken: string | null, newUser: User) => {
+    if (newToken) localStorage.setItem('token', newToken)
     localStorage.setItem('user', JSON.stringify(newUser))
     setToken(newToken)
     setUser(newUser)
@@ -37,17 +38,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null)
   }, [])
 
-  useEffect(() => {
-    if (!token) {
-      setUser(null)
-    }
-  }, [token])
-
   const value: AuthContextValue = {
     token,
     user,
     isAdmin: user?.isAdmin ?? false,
-    isAuthenticated: !!token && !!user,
+    isAuthenticated: !!user,
     login,
     logout,
   }

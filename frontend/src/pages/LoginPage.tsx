@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../contexts/AuthContext'
-import { guestLogin, adminLogin } from '../api/auth'
+import { adminLogin } from '../api/auth'
 
 type Mode = 'select' | 'guest' | 'admin'
 
@@ -16,20 +16,12 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  async function handleGuestLogin(e: React.FormEvent) {
+  // Guests need no account. The nickname stays in this browser and goes out with each review.
+  function handleGuestLogin(e: React.FormEvent) {
     e.preventDefault()
     if (!nickname.trim()) return
-    setLoading(true)
-    setError('')
-    try {
-      const res = await guestLogin(nickname.trim())
-      login(res.access_token, res.user)
-      navigate('/menu')
-    } catch {
-      setError('Could not login. Please try again.')
-    } finally {
-      setLoading(false)
-    }
+    login(null, { nickname: nickname.trim(), isAdmin: false })
+    navigate('/menu')
   }
 
   async function handleAdminLogin(e: React.FormEvent) {
@@ -106,13 +98,8 @@ export default function LoginPage() {
                 <span>🎉</span>
                 <span>Guest — Browse Menu</span>
               </button>
-              <button
-                onClick={() => setMode('admin')}
-                className="w-full btn-outline py-4 text-lg rounded-xl flex items-center justify-center gap-3"
-              >
-                <span>🔑</span>
-                <span>Admin — Manage Bar</span>
-              </button>
+              {/* No way into admin sign-in for now: the admin screens still talk to the local FastAPI
+                  backend, whose database the menu no longer reads. */}
             </motion.div>
           )}
 

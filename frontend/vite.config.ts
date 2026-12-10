@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // GitHub Pages serves the app under /geng-bar/. The deploy workflow passes that path as VITE_BASE.
+  base: process.env.VITE_BASE ?? '/',
   plugins: [
     react(),
     VitePWA({
@@ -20,9 +22,10 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Keeps the last menu the phone loaded, so it still opens when the connection drops.
         runtimeCaching: [
           {
-            urlPattern: /\/api\//,
+            urlPattern: /^https:\/\/vhpblcsonyygiyinjbzy\.supabase\.co\/rest\/v1\//,
             handler: 'NetworkFirst',
             options: { cacheName: 'api-cache', expiration: { maxEntries: 50, maxAgeSeconds: 300 } },
           },

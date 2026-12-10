@@ -1,4 +1,4 @@
-const BASE = '/images/cocktails/'
+const BASE = import.meta.env.BASE_URL + 'images/cocktails/'
 
 /**
  * Maps cocktail names to pixel art image filenames.

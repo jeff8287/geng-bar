@@ -41,6 +41,7 @@
     "flavorProfile": "맛 프로필",
     "garnish": "가니시",
     "reviews": "리뷰",
+    "trial": "시험 레시피",
     "loading": "로딩 중...",
     "error": "오류",
     "notFound": "칵테일을 찾을 수 없습니다.",
@@ -57,7 +58,26 @@
     "selectRating": "별점을 선택해주세요.",
     "submitError": "리뷰 등록에 실패했습니다. 다시 시도해주세요.",
     "thanks": "리뷰 감사합니다!",
-    "noReviews": "아직 리뷰가 없습니다. 첫 번째 리뷰를 남겨주세요!"
+    "noReviews": "아직 리뷰가 없습니다. 첫 번째 리뷰를 남겨주세요!",
+    "publicNote": "닉네임과 코멘트는 누구나 볼 수 있습니다.",
+    "humanCheck": "사람 확인을 마친 뒤 등록해주세요.",
+    "humanCheckFailed": "사람 확인에 실패했습니다. 다시 확인한 뒤 등록해주세요.",
+    "tooMany": "지금 리뷰가 몰리고 있습니다. 몇 분 뒤에 다시 시도해주세요.",
+    "adjust": {
+      "title": "다음에는 이렇게 (선택)",
+      "sweetness": "단맛",
+      "sourness": "신맛",
+      "strength": "도수",
+      "less": "덜",
+      "right": "딱 좋아요",
+      "more": "더"
+    },
+    "verdict": {
+      "title": "시험 중인 레시피입니다. 메뉴에 넣을까요? (선택)",
+      "keep": "넣어 주세요",
+      "revise": "조금 고쳐서",
+      "drop": "빼도 됩니다"
+    }
   },
   "admin": {
     "dashboard": "대시보드",

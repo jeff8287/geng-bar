@@ -1,4 +1,4 @@
-// Matches backend CocktailListResponse
+// A row of the cocktail_menu view, as the menu grid needs it
 export interface CocktailListItem {
   id: number
   name: string
@@ -11,7 +11,7 @@ export interface CocktailListItem {
   is_available: boolean
 }
 
-// Matches backend CocktailResponse
+// A row of the cocktail_menu view with the recipe's ingredients
 export interface CocktailDetail {
   id: number
   name: string
@@ -27,6 +27,8 @@ export interface CocktailDetail {
   flavor_profile?: FlavorProfile
   image_url?: string
   image_local_path?: string
+  // A trial recipe is still being tested; its reviews also ask whether to keep it on the menu.
+  is_trial?: boolean
   created_at: string
   updated_at: string
   ingredients: CocktailIngredientResponse[]
@@ -49,12 +51,24 @@ export interface FlavorProfile {
   fruity: number
 }
 
+// How a guest would change the drink next time: -1 less, 0 just right, 1 more
+export type Adjustment = -1 | 0 | 1
+
+// What a guest thinks should happen to a trial recipe
+export type Verdict = 'keep' | 'revise' | 'drop'
+
+// A guest's rating of a cocktail, a row of cocktail_tastings
 export interface Review {
-  id: number
+  id: string
+  recipe_id: number
+  tasted_on: string
   nickname: string
   rating: number
-  comment?: string
-  cocktail_id: number
+  sweetness: Adjustment | null
+  sourness: Adjustment | null
+  strength: Adjustment | null
+  comment: string
+  verdict: Verdict | null
   created_at: string
 }
 

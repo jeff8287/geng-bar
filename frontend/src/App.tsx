@@ -25,8 +25,8 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
   // Also check localStorage directly so a page refresh doesn't evict the user
   // before the context re-hydrates from localStorage on mount.
-  const hasStoredToken = !!localStorage.getItem('token') && !!localStorage.getItem('user')
-  if (!isAuthenticated && !hasStoredToken) return <Navigate to="/" replace />
+  const hasStoredUser = !!localStorage.getItem('user')
+  if (!isAuthenticated && !hasStoredUser) return <Navigate to="/" replace />
   return <>{children}</>
 }
 
@@ -39,8 +39,8 @@ function RequireAdmin({ children }: { children: React.ReactNode }) {
 
 function RedirectIfAuth({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
-  const hasStoredToken = !!localStorage.getItem('token') && !!localStorage.getItem('user')
-  if (isAuthenticated || hasStoredToken) return <Navigate to="/menu" replace />
+  const hasStoredUser = !!localStorage.getItem('user')
+  if (isAuthenticated || hasStoredUser) return <Navigate to="/menu" replace />
   return <>{children}</>
 }
 
