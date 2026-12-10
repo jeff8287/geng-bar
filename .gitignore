@@ -32,6 +32,9 @@ Thumbs.db
 # OMC
 .omc/
 
+# Supabase CLI cache
+supabase/.temp/
+
 # Database
 *.db
 *.sqlite3

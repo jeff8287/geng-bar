@@ -1,0 +1,6 @@
+# Supabase CLI settings for this app's part of the shared project (ref vhpblcsonyygiyinjbzy).
+project_id = "cocktail"
+
+# Guests submit without a Supabase session; the function checks a Turnstile token instead.
+[functions.cocktail-submit]
+verify_jwt = false
