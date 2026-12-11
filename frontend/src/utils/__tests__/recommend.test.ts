@@ -84,8 +84,12 @@ describe('recommendCocktails', () => {
 
   it('reads what a newcomer usually drinks as a hint, and keeps strong drinks away from them', () => {
     expect(suggested({ level: 'beginner', answers: { usual: ['beer'] } })).toEqual(['GIN & TONIC', 'MOSCOW MULE'])
-    expect(suggested({ level: 'beginner', answers: { bases: ['bourbon'] } })).toEqual(['BOULEVARDIER', 'OLD FASHIONED', 'OLD PAL'])
     expect(recommendCocktails(menu, guest({ level: 'beginner', answers: { bases: ['bourbon'] } }))[0].score).toBe(1)
+  })
+
+  it('suggests only one of two cocktails that are nearly the same drink', () => {
+    // The Boulevardier and the Old Pal are both bourbon, Campari and sweet vermouth here.
+    expect(suggested({ answers: { bases: ['bourbon'] } })).toEqual(['BOULEVARDIER', 'OLD FASHIONED'])
   })
 
   it('favors cocktails with a liked ingredient and ones like a picked cocktail, a few per favorite', () => {

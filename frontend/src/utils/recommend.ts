@@ -52,6 +52,9 @@ const MIN_SIMILARITY = 0.4
 // How many suggestions may resemble the same picked cocktail, so one favorite does not fill the list
 // with its variations.
 const MAX_ALIKE_SUGGESTIONS = 2
+// From this share of common tags up, two cocktails are nearly the same drink, such as a Gin Fizz and a
+// Tom Collins. Only the better fit of the two is suggested.
+const NEAR_DUPLICATE_SIMILARITY = 0.85
 const STRONG_FOR_BEGINNER_PENALTY = 1
 
 // The tags a guest would like a cocktail to have, with how much each counts.
@@ -118,21 +121,31 @@ function recommendationFor(facts: CocktailFacts, guest: GuestTaste, liked: Map<s
   }
 }
 
-// Drops suggestions beyond the first few that resemble the same picked cocktail. The suggestions must
-// already be in order, best first.
-function withoutTooManyAlike(recommendations: Recommendation[]): Recommendation[] {
-  const alikeCounts = new Map<number, number>()
-  return recommendations.filter(({ similarTo }) => {
-    if (!similarTo) return true
-    const count = (alikeCounts.get(similarTo.id) ?? 0) + 1
-    alikeCounts.set(similarTo.id, count)
-    return count <= MAX_ALIKE_SUGGESTIONS
-  })
+// A cocktail that fits a guest, with what is known about it.
+interface Fit {
+  facts: CocktailFacts
+  recommendation: Recommendation
+}
+
+// Takes the best fits while keeping the list varied: no cocktail that is nearly the same drink as one
+// already taken, and only a few that resemble the same picked cocktail. The fits must be in order,
+// best first.
+function pickVaried(fits: Fit[], limit: number): Recommendation[] {
+  const taken: Fit[] = []
+  for (const fit of fits) {
+    if (taken.length === limit) break
+    const favorite = fit.recommendation.similarTo
+    const alikeTaken = taken.filter((other) => favorite !== null && other.recommendation.similarTo === favorite).length
+    const nearDuplicate = taken.some((other) => similarity(other.facts, fit.facts) >= NEAR_DUPLICATE_SIMILARITY)
+    if (alikeTaken < MAX_ALIKE_SUGGESTIONS && !nearDuplicate) taken.push(fit)
+  }
+  return taken.map((fit) => fit.recommendation)
 }
 
 // Suggests cocktails for one guest from their preference answer, best fit first.
 // - A cocktail with anything the guest avoids is never suggested.
 // - Cocktails the guest picked themselves are left out: the guest already asked for those.
+// - Of cocktails that are nearly the same drink, only the best fit is suggested.
 // - A guest who picked "no alcohol" as the only strength gets no suggestions, because every cocktail
 //   on the menu has alcohol.
 // The free-text "cannot have" field is not read. The host checks it against the suggestions.
@@ -146,14 +159,14 @@ export function recommendCocktails(menu: CocktailFacts[], guest: GuestTaste, lim
 
   const fits = menu
     .filter((facts) => !picked.includes(facts) && !avoidedTags.some((tag) => facts.tags.has(tag)))
-    .map((facts) => recommendationFor(facts, guest, liked, picked))
-    .filter((recommendation) => recommendation.score > 0)
+    .map((facts) => ({ facts, recommendation: recommendationFor(facts, guest, liked, picked) }))
+    .filter(({ recommendation }) => recommendation.score > 0)
     .sort(
-      (one, other) =>
+      ({ recommendation: one }, { recommendation: other }) =>
         other.score - one.score ||
         // Among equal fits, what the bar can make now comes first.
         Number(other.cocktail.is_available) - Number(one.cocktail.is_available) ||
         one.cocktail.name.localeCompare(other.cocktail.name)
     )
-  return withoutTooManyAlike(fits).slice(0, limit)
+  return pickVaried(fits, limit)
 }
