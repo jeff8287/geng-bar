@@ -11,7 +11,7 @@ export default function LoginPage() {
   const { login } = useAuth()
   const [mode, setMode] = useState<Mode>('select')
   const [nickname, setNickname] = useState('')
-  const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -20,18 +20,17 @@ export default function LoginPage() {
   function handleGuestLogin(e: React.FormEvent) {
     e.preventDefault()
     if (!nickname.trim()) return
-    login(null, { nickname: nickname.trim(), isAdmin: false })
+    login({ nickname: nickname.trim(), isAdmin: false })
     navigate('/menu')
   }
 
   async function handleAdminLogin(e: React.FormEvent) {
     e.preventDefault()
-    if (!username.trim() || !password.trim()) return
+    if (!email.trim() || !password.trim()) return
     setLoading(true)
     setError('')
     try {
-      const res = await adminLogin(username.trim(), password.trim())
-      login(res.access_token, res.user)
+      login(await adminLogin(email.trim(), password.trim()))
       navigate('/admin')
     } catch (err: unknown) {
       console.error('Admin login error:', err)
@@ -98,8 +97,13 @@ export default function LoginPage() {
                 <span>🎉</span>
                 <span>Guest — Browse Menu</span>
               </button>
-              {/* No way into admin sign-in for now: the admin screens still talk to the local FastAPI
-                  backend, whose database the menu no longer reads. */}
+              <button
+                onClick={() => setMode('admin')}
+                className="w-full btn-outline py-4 text-lg rounded-xl flex items-center justify-center gap-3"
+              >
+                <span>🔑</span>
+                <span>Admin — Manage Bar</span>
+              </button>
             </motion.div>
           )}
 
@@ -153,12 +157,13 @@ export default function LoginPage() {
             >
               <form onSubmit={handleAdminLogin} className="space-y-4">
                 <div>
-                  <label className="block text-sm text-gray-400 mb-2">Username</label>
+                  <label className="block text-sm text-gray-400 mb-2">Email</label>
                   <input
-                    type="text"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder="admin"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    autoComplete="username"
                     className="input-field"
                     autoFocus
                   />
@@ -170,13 +175,14 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
+                    autoComplete="current-password"
                     className="input-field"
                   />
                 </div>
                 {error && <p className="text-red-400 text-sm">{error}</p>}
                 <button
                   type="submit"
-                  disabled={!username.trim() || !password.trim() || loading}
+                  disabled={!email.trim() || !password.trim() || loading}
                   className="w-full btn-gold py-4 text-lg rounded-xl"
                 >
                   {loading ? 'Signing in...' : 'Sign In'}

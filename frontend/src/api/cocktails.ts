@@ -1,6 +1,5 @@
-import client from './client'
 import { supabase } from './supabase'
-import type { CocktailListItem, CocktailDetail, Ingredient, MenuFilters } from '../types'
+import type { CocktailListItem, CocktailDetail, FlavorProfile, Ingredient, MenuFilters } from '../types'
 
 // Guests read the menu straight from Supabase. cocktail_menu is every recipe with its availability and
 // average rating worked out (supabase/cocktail_menu_view.sql).
@@ -51,24 +50,41 @@ export async function getAvailableIngredients(): Promise<Ingredient[]> {
   return data
 }
 
-// Admin endpoints. These still call the local FastAPI backend.
-export async function getAllCocktailsAdmin(): Promise<CocktailDetail[]> {
-  const response = await client.get<CocktailDetail[]>('/cocktails/')
-  return response.data
+// One ingredient line of a new cocktail, as the host's form holds it.
+export interface NewCocktailIngredient {
+  ingredient_id: number
+  amount: string
+  unit: string
+  optional: boolean
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function createCocktail(payload: any): Promise<CocktailDetail> {
-  const response = await client.post<CocktailDetail>('/cocktails/', payload)
-  return response.data
+// What the host fills in for a new cocktail, with the flavor profile worked out from its ingredients.
+export interface NewCocktail {
+  name: string
+  category: string
+  description?: string
+  instructions?: string
+  garnish?: string
+  glass_type?: string
+  flavor_profile: FlavorProfile | null
+  ingredients: NewCocktailIngredient[]
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function updateCocktail(id: number, payload: any): Promise<CocktailDetail> {
-  const response = await client.put<CocktailDetail>(`/cocktails/${id}`, payload)
-  return response.data
+// The writes below succeed only for a signed-in host (supabase/cocktail_admin.sql).
+
+// Saves the cocktail and its ingredients together through the cocktail_add_recipe database function.
+export async function createCocktail(cocktail: NewCocktail): Promise<void> {
+  const { ingredients, ...recipe } = cocktail
+  const { error } = await supabase.rpc('cocktail_add_recipe', {
+    recipe,
+    ingredients: ingredients.map(({ optional, ...ingredient }) => ({ ...ingredient, is_optional: optional })),
+  })
+  if (error) throw error
 }
 
+// Deletes the cocktail with its ingredient links and reviews. Asking for the deleted row back makes a
+// delete that the database's policies skip fail instead of passing silently.
 export async function deleteCocktail(id: number): Promise<void> {
-  await client.delete(`/cocktails/${id}`)
+  const { error } = await supabase.from('cocktail_recipes').delete().eq('id', id).select('id').single()
+  if (error) throw error
 }

@@ -1,32 +1,16 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { createCocktail, updateCocktail, deleteCocktail } from '../api/cocktails'
+import { createCocktail, deleteCocktail } from '../api/cocktails'
 
 export function useCreateCocktail() {
   const queryClient = useQueryClient()
   return useMutation({
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    mutationFn: (payload: any) => createCocktail(payload),
+    mutationFn: createCocktail,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['menu'] })
       toast.success('Cocktail created')
     },
     onError: () => toast.error('Failed to create cocktail'),
-  })
-}
-
-export function useUpdateCocktail() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    mutationFn: ({ id, payload }: { id: number; payload: any }) =>
-      updateCocktail(id, payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['menu'] })
-      queryClient.invalidateQueries({ queryKey: ['cocktail'] })
-      toast.success('Cocktail updated')
-    },
-    onError: () => toast.error('Failed to update cocktail'),
   })
 }
 

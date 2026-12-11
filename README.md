@@ -12,7 +12,7 @@
 - **리뷰 시스템** — 게스트가 칵테일에 별점과 코멘트를 남길 수 있음
 - **재고 관리** — 재료별 상태 관리 (in_stock / low / out_of_stock)
 - **관리자 대시보드** — 칵테일 CRUD, 재고 관리, 필터 모드 설정 (strict / flexible)
-- **인증** — 관리자 로그인 (JWT) + 게스트 닉네임 접속
+- **인증** — 관리자 로그인 (Supabase Auth) + 게스트 닉네임 접속
 
 ## 기술 스택
 
@@ -26,12 +26,14 @@
 
 ## 공개 사이트와 Supabase
 
-게스트 화면(메뉴, 칵테일 상세, 리뷰)은 GitHub Pages에서 서비스하고, 데이터는 다른 프로젝트(bjcp-app, beer)와 함께 쓰는 Supabase 프로젝트(ref `vhpblcsonyygiyinjbzy`)에서 읽습니다. 이 앱의 테이블은 모두 `cocktail_`로 시작합니다.
+게스트 화면과 관리자 화면 모두 GitHub Pages에서 서비스하고, 데이터는 다른 프로젝트(bjcp-app, beer)와 함께 쓰는 Supabase 프로젝트(ref `vhpblcsonyygiyinjbzy`)에 둡니다. 이 앱의 테이블은 모두 `cocktail_`로 시작합니다. 프런트는 로컬 FastAPI 백엔드를 더 이상 부르지 않습니다.
 
 | 대상 | 내용 | 정의 |
 |------|------|------|
-| `cocktail_recipes`, `cocktail_ingredients`, `cocktail_recipe_ingredients` | 메뉴 원본. 누구나 읽을 수 있고, 수정은 Supabase 대시보드에서 합니다 | `supabase/cocktail_menu.sql` |
+| `cocktail_recipes`, `cocktail_ingredients`, `cocktail_recipe_ingredients` | 메뉴 원본. 누구나 읽을 수 있고, 관리자만 고칠 수 있습니다 | `supabase/cocktail_menu.sql` |
+| `cocktail_settings` | 필터 모드(한 행). `strict`이면 부족(low) 재료가 필요한 칵테일도 품절로 보고, `flexible`이면 만들 수 있다고 봅니다 | `supabase/cocktail_menu.sql` |
 | `cocktail_tastings` | 게스트 리뷰(별점, 단맛·신맛·도수 조정 의견, 코멘트, 시험 레시피 채택 의견). 누구나 읽을 수 있습니다 | `supabase/cocktail_tastings.sql` |
+| `cocktail_admins`, `cocktail_is_admin()`, `cocktail_add_recipe()` | 관리자 계정 목록, 관리자 쓰기 정책, 칵테일과 재료를 한 번에 저장하는 함수 | `supabase/cocktail_admin.sql` |
 | `cocktail_menu` (view) | 레시피에 제조 가능 여부와 평균 별점을 붙인 메뉴 | `supabase/cocktail_menu_view.sql` |
 | Edge Function `cocktail-submit` | Cloudflare Turnstile 사람 확인을 통과한 리뷰만 저장. 브라우저는 테이블에 직접 쓸 수 없습니다 | `supabase/functions/cocktail-submit/` |
 
@@ -39,7 +41,14 @@
 - `cocktail_recipes.is_trial`을 켠 시험 레시피는 리뷰 양식에서 메뉴 채택 의견도 함께 받습니다.
 - Turnstile 위젯은 beer 사이트와 함께 쓰며(호스트 `jeff8287.github.io`), 리뷰 양식은 action `cocktail-tasting`으로 토큰을 받습니다. 사람 확인은 공개 사이트에서만 통과합니다.
 - `master`에 `frontend/` 변경을 올리면 `.github/workflows/deploy.yml`이 테스트, 빌드, 배포를 합니다.
-- 관리자 화면(재고, 칵테일 관리)은 아직 로컬 FastAPI 백엔드와 로컬 Postgres를 쓰며, 게스트 메뉴에는 반영되지 않습니다. 그래서 로그인 화면에서 관리자 입구를 숨겨 두었습니다.
+
+### 관리자
+
+관리자는 로그인 화면의 Admin에서 Supabase 계정(이메일, 비밀번호)으로 로그인해 재고 상태, 재료와 칵테일 추가, 칵테일 삭제, 필터 모드를 바꿉니다. 이 Supabase 프로젝트의 계정은 bjcp-app 등과 함께 쓰므로, 로그인만으로는 권한이 없고 `cocktail_admins`에 등록된 계정만 메뉴를 고칠 수 있습니다. 계정을 관리자로 등록하려면:
+
+```sql
+insert into public.cocktail_admins (user_id) select id from auth.users where email = '<관리자 이메일>';
+```
 
 SQL과 함수를 다시 적용할 때:
 
@@ -47,6 +56,7 @@ SQL과 함수를 다시 적용할 때:
 supabase link --project-ref vhpblcsonyygiyinjbzy
 supabase db query --linked -f supabase/cocktail_menu.sql
 supabase db query --linked -f supabase/cocktail_tastings.sql
+supabase db query --linked -f supabase/cocktail_admin.sql
 supabase db query --linked -f supabase/cocktail_menu_view.sql
 supabase functions deploy cocktail-submit --project-ref vhpblcsonyygiyinjbzy --use-api
 ```
@@ -72,7 +82,7 @@ cocktail/
 │   │   ├── pages/             # LoginPage, MenuPage, CocktailDetailPage, Admin*
 │   │   ├── components/        # 재사용 컴포넌트
 │   │   ├── contexts/          # AuthContext
-│   │   ├── api/               # Supabase 클라이언트(게스트 화면), FastAPI 클라이언트(관리자 화면)
+│   │   ├── api/               # Supabase 클라이언트와 조회·저장 함수
 │   │   └── types/             # TypeScript 타입
 │   └── package.json
 ├── supabase/                  # 공개 사이트용 테이블 정의와 Edge Function
@@ -116,11 +126,11 @@ npm run dev
 # → http://localhost:5173
 ```
 
-게스트 화면은 백엔드 없이도 Supabase에서 메뉴와 리뷰를 읽습니다. 리뷰 등록은 사람 확인 때문에 공개 사이트에서만 됩니다.
+프런트는 백엔드 없이 Supabase만으로 동작합니다. 리뷰 등록은 사람 확인 때문에 공개 사이트에서만 됩니다.
 
 ## API 엔드포인트
 
-로컬 FastAPI 백엔드의 엔드포인트입니다. 프런트의 게스트 화면은 더 이상 메뉴, 리뷰, 게스트 접속 엔드포인트를 부르지 않습니다.
+로컬 FastAPI 백엔드의 엔드포인트입니다. 프런트는 더 이상 이 엔드포인트를 부르지 않으며, 백엔드의 로컬 Postgres는 공개 사이트의 메뉴와 연결되어 있지 않습니다.
 
 | Method | Path | 설명 | 인증 |
 |--------|------|------|------|

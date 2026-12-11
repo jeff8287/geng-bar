@@ -6,28 +6,17 @@ import MobileNav from '../components/layout/MobileNav'
 import AvailabilityBadge from '../components/menu/AvailabilityBadge'
 import { useMenu } from '../hooks/useMenu'
 import { useIngredients } from '../hooks/useIngredients'
-import { useCreateCocktail, useUpdateCocktail, useDeleteCocktail } from '../hooks/useCocktailAdmin'
+import { useCreateCocktail, useDeleteCocktail } from '../hooks/useCocktailAdmin'
+import type { NewCocktail, NewCocktailIngredient } from '../api/cocktails'
+import { estimateFlavorProfile } from '../utils/flavorProfile'
 
-interface CreateCocktailPayload {
-  name: string
-  category: string
-  description?: string
-  instructions?: string
-  garnish?: string
-  glass_type?: string
-  ingredients: IngredientEntry[]
-}
+// The fields the host types in. Ingredients have their own list, and the flavor profile is worked out.
+type CocktailForm = Omit<NewCocktail, 'ingredients' | 'flavor_profile'>
+type IngredientEntry = NewCocktailIngredient
 
 const CATEGORIES = ['refreshing', 'sweet', 'complex', 'tropical', 'seasonal', 'shots']
 
-type IngredientEntry = {
-  ingredient_id: number
-  amount: string
-  unit: string
-  optional: boolean
-}
-
-const EMPTY_FORM: Omit<CreateCocktailPayload, 'ingredients'> = {
+const EMPTY_FORM: CocktailForm = {
   name: '',
   category: 'refreshing',
   description: '',
@@ -41,20 +30,17 @@ export default function AdminCocktails() {
   const { data: cocktails = [], isLoading: loading } = useMenu()
   const { data: allIngredients = [] } = useIngredients()
   const createMutation = useCreateCocktail()
-  const updateMutation = useUpdateCocktail()
   const deleteMutation = useDeleteCocktail()
   const [showForm, setShowForm] = useState(false)
-  const [editingId, setEditingId] = useState<number | null>(null)
-  const [form, setForm] = useState<Omit<CreateCocktailPayload, 'ingredients'>>(EMPTY_FORM)
+  const [form, setForm] = useState<CocktailForm>(EMPTY_FORM)
   const [ingredientEntries, setIngredientEntries] = useState<IngredientEntry[]>([])
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null)
 
-  const saving = createMutation.isPending || updateMutation.isPending
+  const saving = createMutation.isPending
 
   function openAddForm() {
-    setEditingId(null)
     setForm(EMPTY_FORM)
     setIngredientEntries([])
     setShowForm(true)
@@ -84,12 +70,14 @@ export default function AdminCocktails() {
     if (!form.name.trim()) return
     setError('')
     try {
-      const payload: CreateCocktailPayload = { ...form, ingredients: ingredientEntries }
-      if (editingId !== null) {
-        await updateMutation.mutateAsync({ id: editingId, payload })
-      } else {
-        await createMutation.mutateAsync(payload)
-      }
+      const chosenIngredients = allIngredients.filter((ingredient) =>
+        ingredientEntries.some((entry) => entry.ingredient_id === ingredient.id)
+      )
+      await createMutation.mutateAsync({
+        ...form,
+        ingredients: ingredientEntries,
+        flavor_profile: chosenIngredients.length > 0 ? estimateFlavorProfile(chosenIngredients) : null,
+      })
       setShowForm(false)
     } catch {
       setError('Could not save cocktail.')
@@ -226,9 +214,7 @@ export default function AdminCocktails() {
                 transition={{ type: 'spring', stiffness: 300, damping: 30 }}
                 className="relative w-full max-w-lg bg-bar-card border border-bar-border rounded-t-2xl sm:rounded-2xl p-6 z-10 my-auto mx-4 max-h-[90vh] overflow-y-auto"
               >
-                <h3 className="font-semibold text-white mb-4">
-                  {editingId !== null ? 'Edit Cocktail' : 'Add Cocktail'}
-                </h3>
+                <h3 className="font-semibold text-white mb-4">Add Cocktail</h3>
                 <form onSubmit={handleSave} className="space-y-3">
                   <div>
                     <label className="block text-xs text-gray-400 mb-1">Name *</label>

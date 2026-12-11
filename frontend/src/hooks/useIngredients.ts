@@ -4,7 +4,6 @@ import {
   getIngredients,
   createIngredient,
   updateIngredient,
-  updateIngredientStatus,
 } from '../api/ingredients'
 
 export function useIngredients(options?: { refetchInterval?: number; enabled?: boolean }) {
@@ -50,7 +49,7 @@ export function useUpdateIngredientStatus() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, status }: { id: number; status: 'in_stock' | 'low' | 'out_of_stock' }) =>
-      updateIngredientStatus(id, status),
+      updateIngredient(id, { status }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['ingredients'] })
       queryClient.invalidateQueries({ queryKey: ['menu'] })

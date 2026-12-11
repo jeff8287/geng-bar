@@ -1,41 +1,27 @@
-import client from './client'
+import { supabase } from './supabase'
 import type { Ingredient } from '../types'
 
-interface CreateIngredientPayload {
-  name: string
-  category: string
-  subcategory?: string
-  status: 'in_stock' | 'low' | 'out_of_stock'
-}
+// What the host can set on an ingredient.
+export type IngredientFields = Pick<Ingredient, 'name' | 'category' | 'subcategory' | 'status'>
 
+// Every ingredient the bar knows, in stock or not.
 export async function getIngredients(): Promise<Ingredient[]> {
-  const response = await client.get<Ingredient[]>('/ingredients')
-  return response.data
+  const { data, error } = await supabase.from('cocktail_ingredients').select('*').order('category').order('name')
+  if (error) throw error
+  return data
 }
 
-export async function getIngredient(id: number): Promise<Ingredient> {
-  const response = await client.get<Ingredient>(`/ingredients/${id}`)
-  return response.data
+// The writes below succeed only for a signed-in host (supabase/cocktail_admin.sql). Each asks for the
+// changed row back, so a write that the database's policies skip fails instead of passing silently.
+
+export async function createIngredient(fields: IngredientFields): Promise<Ingredient> {
+  const { data, error } = await supabase.from('cocktail_ingredients').insert(fields).select().single()
+  if (error) throw error
+  return data
 }
 
-export async function createIngredient(payload: CreateIngredientPayload): Promise<Ingredient> {
-  const response = await client.post<Ingredient>('/ingredients', payload)
-  return response.data
-}
-
-export async function updateIngredient(id: number, payload: Partial<CreateIngredientPayload>): Promise<Ingredient> {
-  const response = await client.put<Ingredient>(`/ingredients/${id}`, payload)
-  return response.data
-}
-
-export async function updateIngredientStatus(
-  id: number,
-  status: 'in_stock' | 'low' | 'out_of_stock'
-): Promise<Ingredient> {
-  const response = await client.patch<Ingredient>(`/ingredients/${id}/status`, { status })
-  return response.data
-}
-
-export async function deleteIngredient(id: number): Promise<void> {
-  await client.delete(`/ingredients/${id}`)
+export async function updateIngredient(id: number, fields: Partial<IngredientFields>): Promise<Ingredient> {
+  const { data, error } = await supabase.from('cocktail_ingredients').update(fields).eq('id', id).select().single()
+  if (error) throw error
+  return data
 }
