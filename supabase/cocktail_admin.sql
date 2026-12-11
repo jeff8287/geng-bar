@@ -1,0 +1,93 @@
+-- Who may change the menu of 庚 Bar. Hosts sign in with Supabase Auth, whose accounts this project shares
+-- with other apps (bjcp-app and others), so signing in is not enough: the account must also be listed in
+-- cocktail_admins. Apply after cocktail_menu.sql, which takes these write permissions away again:
+--   supabase db query --linked -f supabase/cocktail_admin.sql
+--
+-- Make an existing account a host with:
+--   insert into public.cocktail_admins (user_id) select id from auth.users where email = '<host email>';
+
+create table if not exists public.cocktail_admins (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+-- A signed-in account can see only whether it is a host itself. Browsers cannot change the list.
+alter table public.cocktail_admins enable row level security;
+
+drop policy if exists "cocktail admins see their own row" on public.cocktail_admins;
+create policy "cocktail admins see their own row" on public.cocktail_admins
+  for select to authenticated using (user_id = (select auth.uid()));
+
+revoke all on public.cocktail_admins from anon, authenticated;
+grant select on public.cocktail_admins to authenticated;
+grant all on public.cocktail_admins to service_role;
+
+-- Whether the signed-in account is a host. The app asks this after sign-in, and the policies below use it.
+create or replace function public.cocktail_is_admin() returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select exists (select 1 from public.cocktail_admins where user_id = (select auth.uid()))
+$$;
+
+revoke all on function public.cocktail_is_admin() from public, anon;
+grant execute on function public.cocktail_is_admin() to authenticated, service_role;
+
+-- Hosts can add, change and delete ingredients, recipes and their links, and change the settings row.
+drop policy if exists "cocktail hosts change ingredients" on public.cocktail_ingredients;
+create policy "cocktail hosts change ingredients" on public.cocktail_ingredients
+  for all to authenticated
+  using ((select public.cocktail_is_admin())) with check ((select public.cocktail_is_admin()));
+
+drop policy if exists "cocktail hosts change recipes" on public.cocktail_recipes;
+create policy "cocktail hosts change recipes" on public.cocktail_recipes
+  for all to authenticated
+  using ((select public.cocktail_is_admin())) with check ((select public.cocktail_is_admin()));
+
+drop policy if exists "cocktail hosts change recipe ingredients" on public.cocktail_recipe_ingredients;
+create policy "cocktail hosts change recipe ingredients" on public.cocktail_recipe_ingredients
+  for all to authenticated
+  using ((select public.cocktail_is_admin())) with check ((select public.cocktail_is_admin()));
+
+drop policy if exists "cocktail hosts change settings" on public.cocktail_settings;
+create policy "cocktail hosts change settings" on public.cocktail_settings
+  for update to authenticated
+  using ((select public.cocktail_is_admin())) with check ((select public.cocktail_is_admin()));
+
+grant insert, update, delete
+  on public.cocktail_ingredients, public.cocktail_recipes, public.cocktail_recipe_ingredients
+  to authenticated;
+grant update on public.cocktail_settings to authenticated;
+
+-- Adds a recipe together with its ingredients, so a failure leaves nothing half-saved. The function runs
+-- with the caller's permissions, so the policies above let only hosts use it. Returns the new recipe's id.
+--   recipe:      { name, category, description, instructions, garnish, glass_type, flavor_profile }
+--   ingredients: [{ ingredient_id, amount, unit, is_optional }]
+create or replace function public.cocktail_add_recipe(recipe jsonb, ingredients jsonb) returns bigint
+language plpgsql
+set search_path = ''
+as $$
+declare
+  new_recipe_id bigint;
+begin
+  insert into public.cocktail_recipes
+    (name, category, description, instructions, garnish, glass_type, flavor_profile)
+  values (
+    recipe->>'name', recipe->>'category', recipe->>'description', recipe->>'instructions',
+    recipe->>'garnish', recipe->>'glass_type', nullif(recipe->'flavor_profile', 'null'::jsonb)
+  )
+  returning id into new_recipe_id;
+
+  insert into public.cocktail_recipe_ingredients (recipe_id, ingredient_id, amount, unit, is_optional)
+  select
+    new_recipe_id, (item->>'ingredient_id')::bigint, item->>'amount', item->>'unit',
+    coalesce((item->>'is_optional')::boolean, false)
+  from jsonb_array_elements(ingredients) as item;
+
+  return new_recipe_id;
+end
+$$;
+
+revoke all on function public.cocktail_add_recipe(jsonb, jsonb) from public, anon;
+grant execute on function public.cocktail_add_recipe(jsonb, jsonb) to authenticated, service_role;

@@ -3,6 +3,7 @@
 -- others), so every table of this app starts with "cocktail_". Apply or re-apply in this order:
 --   supabase db query --linked -f supabase/cocktail_menu.sql
 --   supabase db query --linked -f supabase/cocktail_tastings.sql
+--   supabase db query --linked -f supabase/cocktail_admin.sql
 --   supabase db query --linked -f supabase/cocktail_menu_view.sql
 
 create table if not exists public.cocktail_ingredients (
@@ -48,6 +49,17 @@ create table if not exists public.cocktail_recipe_ingredients (
 create index if not exists cocktail_recipe_ingredients_ingredient_idx
   on public.cocktail_recipe_ingredients (ingredient_id);
 
+-- How the menu decides what the bar can make. The table holds one row.
+create table if not exists public.cocktail_settings (
+  id boolean primary key default true check (id),
+  -- strict: a recipe needs every required ingredient in stock.
+  -- flexible: an ingredient that is running low still counts.
+  filter_mode text not null default 'flexible' check (filter_mode in ('strict', 'flexible')),
+  updated_at timestamptz not null default now()
+);
+
+insert into public.cocktail_settings default values on conflict do nothing;
+
 create or replace function public.cocktail_touch_updated_at() returns trigger
 language plpgsql
 set search_path = ''
@@ -68,10 +80,16 @@ create trigger cocktail_recipes_touch
   before update on public.cocktail_recipes
   for each row execute function public.cocktail_touch_updated_at();
 
--- Anyone can read the menu. Browsers cannot change it; the host edits it in the Supabase dashboard.
+drop trigger if exists cocktail_settings_touch on public.cocktail_settings;
+create trigger cocktail_settings_touch
+  before update on public.cocktail_settings
+  for each row execute function public.cocktail_touch_updated_at();
+
+-- Anyone can read the menu. Only hosts can change it; cocktail_admin.sql gives them that right.
 alter table public.cocktail_ingredients enable row level security;
 alter table public.cocktail_recipes enable row level security;
 alter table public.cocktail_recipe_ingredients enable row level security;
+alter table public.cocktail_settings enable row level security;
 
 drop policy if exists "cocktail ingredients are public" on public.cocktail_ingredients;
 create policy "cocktail ingredients are public" on public.cocktail_ingredients
@@ -85,9 +103,16 @@ drop policy if exists "cocktail recipe ingredients are public" on public.cocktai
 create policy "cocktail recipe ingredients are public" on public.cocktail_recipe_ingredients
   for select to anon, authenticated using (true);
 
-revoke all on public.cocktail_ingredients, public.cocktail_recipes, public.cocktail_recipe_ingredients
+drop policy if exists "cocktail settings are public" on public.cocktail_settings;
+create policy "cocktail settings are public" on public.cocktail_settings
+  for select to anon, authenticated using (true);
+
+revoke all
+  on public.cocktail_ingredients, public.cocktail_recipes, public.cocktail_recipe_ingredients, public.cocktail_settings
   from anon, authenticated;
-grant select on public.cocktail_ingredients, public.cocktail_recipes, public.cocktail_recipe_ingredients
+grant select
+  on public.cocktail_ingredients, public.cocktail_recipes, public.cocktail_recipe_ingredients, public.cocktail_settings
   to anon, authenticated;
-grant all on public.cocktail_ingredients, public.cocktail_recipes, public.cocktail_recipe_ingredients
+grant all
+  on public.cocktail_ingredients, public.cocktail_recipes, public.cocktail_recipe_ingredients, public.cocktail_settings
   to service_role;
