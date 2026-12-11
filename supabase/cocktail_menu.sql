@@ -5,6 +5,7 @@
 --   supabase db query --linked -f supabase/cocktail_tastings.sql
 --   supabase db query --linked -f supabase/cocktail_admin.sql
 --   supabase db query --linked -f supabase/cocktail_events.sql
+--   supabase db query --linked -f supabase/cocktail_preferences.sql
 --   supabase db query --linked -f supabase/cocktail_menu_view.sql
 
 create table if not exists public.cocktail_ingredients (

@@ -29,6 +29,11 @@ const KINDS: Record<string, { table: string; columns: string[] }> = {
     table: 'cocktail_orders',
     columns: ['event_code', 'recipe_id', 'nickname', 'note'],
   },
+  // The answer's guard trigger accepts it only while the party with this invitation code is planned.
+  preference: {
+    table: 'cocktail_preferences',
+    columns: ['event_code', 'nickname', 'tastes', 'strength', 'avoid_spirits', 'wanted_recipes', 'cannot_have'],
+  },
 };
 
 function corsHeaders(origin: string | null): Record<string, string> {
