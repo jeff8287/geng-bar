@@ -104,17 +104,161 @@
   "preference": {
     "bannerButton": "Tell us your taste",
     "title": "Your taste",
-    "intro": "This helps the host get ready. Only the host sees your answer.",
+    "intro": "Answer as if you just sat down at the bar. Only the host sees your answer.",
     "answeringAs": "Answering as",
-    "tastesLabel": "Tastes you like (pick any)",
-    "strengthLabel": "Strength (optional)",
-    "avoidLabel": "Spirits you would rather avoid (optional)",
-    "wantedLabel": "Cocktails you want to drink (up to 5)",
-    "wantedSearch": "Search cocktail names",
-    "wantedFull": "You picked all five",
-    "removeCocktail": "Remove {{name}}",
+    "levelQuestion": "How well do you know cocktails?",
+    "levels": {
+      "beginner": {
+        "title": "I'm new to them",
+        "hint": "I don't know the names. I'll go by taste."
+      },
+      "regular": {
+        "title": "I have one now and then",
+        "hint": "I know the tastes and spirits I like."
+      },
+      "expert": {
+        "title": "I drink them often",
+        "hint": "I can name the cocktails and ingredients I like."
+      }
+    },
+    "multiHint": "Pick as many as you like, or just move on.",
+    "back": "Back",
+    "next": "Next",
+    "questions": {
+      "usual": {
+        "title": "What do you usually drink?",
+        "short": "Usual drinks",
+        "options": {
+          "beer": "Beer",
+          "soju": "Soju",
+          "wine": "Wine",
+          "highball": "Highballs",
+          "makgeolli": "Makgeolli and Korean liquor",
+          "sake": "Sake",
+          "whisky": "Whisky",
+          "coffee": "Coffee",
+          "tea": "Tea",
+          "juice": "Juice and ades",
+          "soda": "Soft drinks",
+          "rarely": "I rarely drink alcohol"
+        }
+      },
+      "fizz": {
+        "title": "Fizzy or not?",
+        "short": "Fizz",
+        "options": {
+          "sparkling": "Fizzy",
+          "still": "Not fizzy"
+        }
+      },
+      "strength": {
+        "title": "How strong do you like it?",
+        "short": "Strength",
+        "options": {
+          "none": "No alcohol",
+          "light": "Light",
+          "medium": "Medium",
+          "strong": "Strong"
+        }
+      },
+      "tastes": {
+        "title": "Which tastes appeal to you?",
+        "short": "Tastes",
+        "options": {
+          "sweet": "Sweet",
+          "sour": "Sour",
+          "bitter": "Bitter",
+          "fruity": "Fruity",
+          "refreshing": "Refreshing",
+          "creamy": "Creamy",
+          "herbal": "Herbs and mint",
+          "spicy": "Ginger and spice",
+          "coffee": "Coffee and chocolate",
+          "nutty": "Nutty",
+          "smoky": "Smoky",
+          "tea": "Tea",
+          "dry": "Dry",
+          "boozy": "Boozy"
+        }
+      },
+      "bases": {
+        "title": "Any spirits you like?",
+        "short": "Spirits they like",
+        "options": {
+          "gin": "Gin",
+          "vodka": "Vodka",
+          "rum": "Rum",
+          "tequila": "Tequila",
+          "mezcal": "Mezcal",
+          "bourbon": "Bourbon and rye",
+          "scotch": "Scotch",
+          "peated": "Peated whisky",
+          "brandy": "Brandy",
+          "amaro": "Campari and amari",
+          "vermouth": "Vermouth",
+          "liqueur": "Liqueurs",
+          "korean": "Korean liquor"
+        }
+      },
+      "styles": {
+        "title": "Which styles do you enjoy?",
+        "short": "Styles",
+        "options": {
+          "sour": "Sours",
+          "stirred": "Spirit-forward",
+          "highball": "Highballs and fizzes",
+          "bitter": "Bitter aperitivo",
+          "tropical": "Tropical and tiki",
+          "creamy": "Creamy and dessert",
+          "spritz": "Spritzes",
+          "hot": "Hot cocktails",
+          "classic": "Classics as they are",
+          "twist": "New twists"
+        }
+      },
+      "avoid": {
+        "title": "Anything you would rather avoid?",
+        "short": "Avoid",
+        "options": {
+          "gin": "Gin",
+          "vodka": "Vodka",
+          "rum": "Rum",
+          "tequila": "Tequila",
+          "whisky": "Whisky",
+          "brandy": "Brandy",
+          "sweet": "Too sweet",
+          "sour": "Too sour",
+          "bitter": "Bitter",
+          "herbal": "Herbal",
+          "smoky": "Smoky",
+          "dairy": "Milk and cream",
+          "egg": "Egg white",
+          "caffeine": "Caffeine",
+          "fizz": "Fizz"
+        }
+      }
+    },
+    "steps": {
+      "cocktails": {
+        "title": "Any cocktails you like or want to try?",
+        "hint": "Search the menu by name and pick up to 10. Move on if none come to mind.",
+        "search": "Search cocktail names"
+      },
+      "ingredients": {
+        "title": "Any of the bar's ingredients you like?",
+        "hint": "Search gins, whiskies, liqueurs and more by name and pick up to 10.",
+        "search": "Search ingredient names"
+      },
+      "finish": {
+        "title": "One last thing"
+      }
+    },
+    "pickedAll": "You picked all 10",
+    "remove": "Remove {{name}}",
     "cannotHaveLabel": "Things you cannot have (optional)",
     "cannotHavePlaceholder": "e.g. nuts, milk",
+    "noteLabel": "A word to the bartender (optional)",
+    "notePlaceholder": "e.g. I love smoky drinks, I can't take sweet ones",
     "submit": "Send",
     "sending": "Sending...",
     "sent": "Thank you! The host will plan with this.",
@@ -124,29 +268,7 @@
     "humanCheckFailed": "The human check failed. Please do it again and send.",
     "closed": "The host is not taking answers now.",
     "tooMany": "Too many answers are coming in. Please try again in a few minutes.",
-    "submitError": "Could not send. Please try again.",
-    "tastes": {
-      "refreshing": "Refreshing",
-      "sweet": "Sweet",
-      "sour": "Sour",
-      "bitter": "Bitter",
-      "fruity": "Fruity",
-      "creamy": "Creamy",
-      "boozy": "Boozy"
-    },
-    "strengths": {
-      "light": "Light",
-      "medium": "Medium",
-      "strong": "Strong"
-    },
-    "spirits": {
-      "gin": "Gin",
-      "vodka": "Vodka",
-      "rum": "Rum",
-      "tequila": "Tequila",
-      "whisky": "Whisky",
-      "brandy": "Brandy"
-    }
+    "submitError": "Could not send. Please try again."
   },
   "orders": {
     "title": "Orders",

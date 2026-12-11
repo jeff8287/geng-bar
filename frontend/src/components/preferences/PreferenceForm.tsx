@@ -1,0 +1,242 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { useAuth } from '../../contexts/AuthContext'
+import { useIngredients } from '../../hooks/useIngredients'
+import { useMenu } from '../../hooks/useMenu'
+import { useCreatePreference } from '../../hooks/usePreferences'
+import { MultiChoiceButtons } from '../ui/ChoiceButtons'
+import TurnstileCheck from '../ui/TurnstileCheck'
+import NamePicker from './NamePicker'
+import {
+  LEVELS, MAX_PICKED_NAMES, QUESTION_IDS, QUESTIONS, STEPS, isQuestion,
+  type Level, type QuestionId, type Step,
+} from './questions'
+
+// Picks the message for an answer the Edge Function or the database turned down.
+function preferenceErrorKey(error: unknown): string {
+  const message = String(error)
+  if (message.includes('human check')) return 'preference.humanCheckFailed'
+  if (message.includes('not collecting preferences')) return 'preference.closed'
+  if (message.includes('too many')) return 'preference.tooMany'
+  return 'preference.submitError'
+}
+
+// Where the i18n files keep a step's title and hint.
+function stepKey(step: Step): string {
+  return (isQuestion(step) ? 'preference.questions.' : 'preference.steps.') + step
+}
+
+interface PreferenceFormProps {
+  // The code of the planned party the guest was invited to.
+  invitationCode: string
+}
+
+// Asks an invited guest what they like to drink, one question per screen, so the host can plan the
+// party's menu and stock. The guest first says how well they know cocktails, and the questions that
+// follow depend on that (see STEPS). Every question can be skipped.
+export default function PreferenceForm({ invitationCode }: PreferenceFormProps) {
+  const navigate = useNavigate()
+  const { user } = useAuth()
+  const { t } = useTranslation()
+  const { data: cocktails = [] } = useMenu()
+  const { data: ingredients = [] } = useIngredients()
+  const createPreference = useCreatePreference(invitationCode)
+  const [level, setLevel] = useState<Level | null>(null)
+  const [stepIndex, setStepIndex] = useState(0)
+  const [answers, setAnswers] = useState<Partial<Record<QuestionId, string[]>>>({})
+  const [wantedRecipes, setWantedRecipes] = useState<number[]>([])
+  const [likedIngredients, setLikedIngredients] = useState<number[]>([])
+  const [cannotHave, setCannotHave] = useState('')
+  const [note, setNote] = useState('')
+  const [turnstileToken, setTurnstileToken] = useState('')
+  // Counts failed submissions. Each one needs a new human check, so the check is mounted again.
+  const [failedSubmissions, setFailedSubmissions] = useState(0)
+  const [error, setError] = useState('')
+  const [sent, setSent] = useState(false)
+
+  const nickname = user?.nickname ?? user?.username ?? 'Guest'
+
+  if (sent) {
+    return (
+      <div className="card p-6 text-center">
+        <span className="text-2xl mb-2 block">🎉</span>
+        <p className="text-emerald-400 font-medium mb-4">{t('preference.sent')}</p>
+        <button onClick={() => navigate('/menu')} className="btn-outline py-2 text-sm">
+          {t('preference.backToMenu')}
+        </button>
+      </div>
+    )
+  }
+
+  if (!level) {
+    return (
+      <div className="card p-4 space-y-3">
+        <h2 className="text-white font-semibold">{t('preference.levelQuestion')}</h2>
+        {LEVELS.map((choice) => (
+          <button
+            key={choice}
+            type="button"
+            onClick={() => {
+              setLevel(choice)
+              setStepIndex(0)
+            }}
+            className="w-full text-left rounded-lg border border-bar-border px-4 py-3 hover:border-bar-gold transition-colors"
+          >
+            <span className="block text-white font-medium">{t('preference.levels.' + choice + '.title')}</span>
+            <span className="block text-gray-400 text-xs mt-0.5">{t('preference.levels.' + choice + '.hint')}</span>
+          </button>
+        ))}
+      </div>
+    )
+  }
+
+  const steps = STEPS[level]
+  const step = steps[stepIndex]
+
+  function goBack() {
+    setError('')
+    if (stepIndex === 0) {
+      setLevel(null)
+    } else {
+      setStepIndex(stepIndex - 1)
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!level) return
+    if (!turnstileToken) {
+      setError(t('preference.humanCheck'))
+      return
+    }
+    setError('')
+    // A guest can go back and answer as another kind of guest. Only what this kind was asked goes out.
+    const asked = (candidate: Step) => steps.includes(candidate)
+    try {
+      await createPreference.mutateAsync({
+        preference: {
+          nickname,
+          level,
+          answers: Object.fromEntries(QUESTION_IDS.filter(asked).map((id) => [id, answers[id] ?? []])),
+          wanted_recipes: wantedRecipes,
+          liked_ingredients: asked('ingredients') ? likedIngredients : [],
+          cannot_have: cannotHave.trim(),
+          note: note.trim(),
+        },
+        turnstileToken,
+      })
+      setSent(true)
+    } catch (submitError) {
+      setTurnstileToken('')
+      setFailedSubmissions((count) => count + 1)
+      setError(t(preferenceErrorKey(submitError)))
+    }
+  }
+
+  const header = (
+    <div>
+      <p className="text-gray-500 text-xs mb-2">
+        {stepIndex + 1} / {steps.length} · {t('preference.answeringAs')}{' '}
+        <span className="text-bar-gold">{nickname}</span>
+      </p>
+      <h2 className="text-white font-semibold">{t(stepKey(step) + '.title')}</h2>
+    </div>
+  )
+
+  const backButton = (
+    <button type="button" onClick={goBack} className="flex-1 btn-ghost border border-bar-border py-2.5 text-sm">
+      {t('preference.back')}
+    </button>
+  )
+
+  // The closing screen is the only one with a form to submit: free-text fields and the human check.
+  if (step === 'finish') {
+    return (
+      <form onSubmit={handleSubmit} className="card p-4 space-y-4">
+        {header}
+        <div>
+          <label className="block text-sm text-gray-400 mb-2">{t('preference.cannotHaveLabel')}</label>
+          <input
+            type="text"
+            value={cannotHave}
+            onChange={(e) => setCannotHave(e.target.value)}
+            placeholder={t('preference.cannotHavePlaceholder')}
+            maxLength={200}
+            className="input-field text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-sm text-gray-400 mb-2">{t('preference.noteLabel')}</label>
+          <textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={t('preference.notePlaceholder')}
+            rows={3}
+            maxLength={300}
+            className="input-field resize-none text-sm"
+          />
+        </div>
+        <TurnstileCheck key={failedSubmissions} action="cocktail-preference" onToken={setTurnstileToken} />
+        {error && <p className="text-red-400 text-xs">{error}</p>}
+        <div className="flex gap-3">
+          {backButton}
+          <button type="submit" disabled={createPreference.isPending} className="flex-1 btn-gold py-2.5 text-sm">
+            {createPreference.isPending ? t('preference.sending') : t('preference.submit')}
+          </button>
+        </div>
+      </form>
+    )
+  }
+
+  return (
+    <div className="card p-4 space-y-4">
+      {header}
+      {isQuestion(step) && (
+        <>
+          <p className="text-gray-400 text-xs">{t('preference.multiHint')}</p>
+          <MultiChoiceButtons
+            options={QUESTIONS[step].map((choice) => ({
+              value: choice,
+              label: t(stepKey(step) + '.options.' + choice),
+            }))}
+            values={answers[step] ?? []}
+            onChange={(picked) => setAnswers({ ...answers, [step]: picked })}
+          />
+        </>
+      )}
+      {step === 'cocktails' && (
+        <>
+          <p className="text-gray-400 text-xs">{t('preference.steps.cocktails.hint')}</p>
+          <NamePicker
+            items={cocktails}
+            chosenIds={wantedRecipes}
+            onChange={setWantedRecipes}
+            max={MAX_PICKED_NAMES}
+            searchPlaceholder={t('preference.steps.cocktails.search')}
+            fullMessage={t('preference.pickedAll')}
+          />
+        </>
+      )}
+      {step === 'ingredients' && (
+        <>
+          <p className="text-gray-400 text-xs">{t('preference.steps.ingredients.hint')}</p>
+          <NamePicker
+            items={ingredients}
+            chosenIds={likedIngredients}
+            onChange={setLikedIngredients}
+            max={MAX_PICKED_NAMES}
+            searchPlaceholder={t('preference.steps.ingredients.search')}
+            fullMessage={t('preference.pickedAll')}
+          />
+        </>
+      )}
+      <div className="flex gap-3">
+        {backButton}
+        <button type="button" onClick={() => setStepIndex(stepIndex + 1)} className="flex-1 btn-gold py-2.5 text-sm">
+          {t('preference.next')}
+        </button>
+      </div>
+    </div>
+  )
+}

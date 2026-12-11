@@ -121,22 +121,22 @@ export interface HostOrder extends Order {
   note: string
 }
 
-export type Taste = 'refreshing' | 'sweet' | 'sour' | 'bitter' | 'fruity' | 'creamy' | 'boozy'
-export type Strength = 'light' | 'medium' | 'strong'
-export type Spirit = 'gin' | 'vodka' | 'rum' | 'tequila' | 'whisky' | 'brandy'
-
 // What a guest tells the host before a party, a row of cocktail_preferences. Only hosts can read these.
 export interface Preference {
   id: string
   nickname: string
-  tastes: Taste[]
-  // Null when the guest did not say how strong they like drinks
-  strength: Strength | null
-  avoid_spirits: Spirit[]
-  // Ids of the cocktails the guest wants to drink, five at most
+  // How well the guest knows cocktails, which decides the questions the form asks
+  level: 'beginner' | 'regular' | 'expert'
+  // The guest's picks per question with fixed choices (components/preferences/questions.ts)
+  answers: Record<string, string[]>
+  // Ids of the cocktails the guest likes or wants to drink
   wanted_recipes: number[]
+  // Ids of the bar's ingredients the guest likes
+  liked_ingredients: number[]
   // Ingredients the guest cannot have, such as allergies
   cannot_have: string
+  // Anything else the guest wants the bartender to know
+  note: string
   created_at: string
 }
 

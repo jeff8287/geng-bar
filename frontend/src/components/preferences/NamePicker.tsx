@@ -1,29 +1,32 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { CocktailListItem } from '../../types'
-import { MAX_WANTED_COCKTAILS } from './options'
 
 // How many search matches the picker lists at once.
 const MAX_MATCHES = 6
 
-interface CocktailPickerProps {
-  cocktails: CocktailListItem[]
+interface NamePickerProps {
+  // What the guest can pick from, such as the menu's cocktails.
+  items: { id: number; name: string }[]
   chosenIds: number[]
   onChange: (chosenIds: number[]) => void
+  // How many items the guest can pick.
+  max: number
+  searchPlaceholder: string
+  // Shown in the search field once the guest has picked as many as allowed.
+  fullMessage: string
 }
 
-// Lets a guest pick a few cocktails from the menu by searching their names. Chosen cocktails show as
-// tags that a tap removes.
-export default function CocktailPicker({ cocktails, chosenIds, onChange }: CocktailPickerProps) {
+// Lets a guest pick a few items by searching their names. Picked items show as tags that a tap removes.
+export default function NamePicker({ items, chosenIds, onChange, max, searchPlaceholder, fullMessage }: NamePickerProps) {
   const { t } = useTranslation()
   const [search, setSearch] = useState('')
 
-  const chosen = cocktails.filter((cocktail) => chosenIds.includes(cocktail.id))
-  const full = chosenIds.length >= MAX_WANTED_COCKTAILS
+  const chosen = items.filter((item) => chosenIds.includes(item.id))
+  const full = chosenIds.length >= max
   const searchedName = search.trim().toLowerCase()
   const matches = searchedName
-    ? cocktails
-        .filter((cocktail) => !chosenIds.includes(cocktail.id) && cocktail.name.toLowerCase().includes(searchedName))
+    ? items
+        .filter((item) => !chosenIds.includes(item.id) && item.name.toLowerCase().includes(searchedName))
         .slice(0, MAX_MATCHES)
     : []
 
@@ -36,15 +39,15 @@ export default function CocktailPicker({ cocktails, chosenIds, onChange }: Cockt
     <div className="space-y-2">
       {chosen.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {chosen.map((cocktail) => (
+          {chosen.map((item) => (
             <button
-              key={cocktail.id}
+              key={item.id}
               type="button"
-              onClick={() => onChange(chosenIds.filter((id) => id !== cocktail.id))}
-              aria-label={t('preference.removeCocktail', { name: cocktail.name })}
+              onClick={() => onChange(chosenIds.filter((id) => id !== item.id))}
+              aria-label={t('preference.remove', { name: item.name })}
               className="badge bg-bar-gold/10 border border-bar-gold/40 text-bar-gold py-1"
             >
-              {cocktail.name} ×
+              {item.name} ×
             </button>
           ))}
         </div>
@@ -54,17 +57,17 @@ export default function CocktailPicker({ cocktails, chosenIds, onChange }: Cockt
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         disabled={full}
-        placeholder={full ? t('preference.wantedFull') : t('preference.wantedSearch')}
+        placeholder={full ? fullMessage : searchPlaceholder}
         className="input-field text-sm disabled:opacity-50"
       />
-      {matches.map((cocktail) => (
+      {matches.map((item) => (
         <button
-          key={cocktail.id}
+          key={item.id}
           type="button"
-          onClick={() => add(cocktail.id)}
+          onClick={() => add(item.id)}
           className="w-full text-left card px-3 py-2 text-sm text-white hover:border-bar-gold/40 transition-colors"
         >
-          {cocktail.name}
+          {item.name}
         </button>
       ))}
     </div>

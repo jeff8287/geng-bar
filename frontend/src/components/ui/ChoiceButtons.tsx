@@ -57,7 +57,10 @@ export function MultiChoiceButtons<T extends string | number>({ options, values,
             type="button"
             aria-pressed={chosen}
             onClick={() => toggle(option.value)}
-            className={'px-1 ' + BUTTON_CLASSES + (chosen ? CHOSEN_CLASSES : NOT_CHOSEN_CLASSES)}
+            className={
+              'px-3 py-2 rounded-lg text-sm font-medium border transition-colors ' +
+              (chosen ? CHOSEN_CLASSES : NOT_CHOSEN_CLASSES)
+            }
           >
             {option.label}
           </button>

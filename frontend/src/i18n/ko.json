@@ -104,17 +104,161 @@
   "preference": {
     "bannerButton": "취향 알려주기",
     "title": "취향 설문",
-    "intro": "파티 준비에 참고할게요. 답변은 호스트만 봅니다.",
+    "intro": "바에 앉았다고 생각하고 편하게 골라주세요. 답변은 호스트만 봅니다.",
     "answeringAs": "답변자",
-    "tastesLabel": "좋아하는 맛 (여러 개 선택)",
-    "strengthLabel": "도수 (선택)",
-    "avoidLabel": "피하고 싶은 술 (선택)",
-    "wantedLabel": "마시고 싶은 칵테일 (최대 5개)",
-    "wantedSearch": "칵테일 이름 검색",
-    "wantedFull": "5개를 모두 골랐습니다",
-    "removeCocktail": "{{name}} 빼기",
+    "levelQuestion": "칵테일은 얼마나 익숙하세요?",
+    "levels": {
+      "beginner": {
+        "title": "거의 처음이에요",
+        "hint": "이름은 잘 몰라요. 맛으로 골라볼게요."
+      },
+      "regular": {
+        "title": "가끔 마셔요",
+        "hint": "좋아하는 맛과 술 정도는 알아요."
+      },
+      "expert": {
+        "title": "즐겨 마셔요",
+        "hint": "좋아하는 칵테일이나 재료를 바로 말할 수 있어요."
+      }
+    },
+    "multiHint": "여러 개 골라도 되고, 그냥 넘어가도 돼요.",
+    "back": "이전",
+    "next": "다음",
+    "questions": {
+      "usual": {
+        "title": "평소엔 주로 뭘 드세요?",
+        "short": "평소 마시는 것",
+        "options": {
+          "beer": "맥주",
+          "soju": "소주",
+          "wine": "와인",
+          "highball": "하이볼",
+          "makgeolli": "막걸리·전통주",
+          "sake": "사케",
+          "whisky": "위스키",
+          "coffee": "커피",
+          "tea": "차",
+          "juice": "주스·에이드",
+          "soda": "탄산음료",
+          "rarely": "술은 거의 안 마셔요"
+        }
+      },
+      "fizz": {
+        "title": "탄산은 어때요?",
+        "short": "탄산",
+        "options": {
+          "sparkling": "톡 쏘는 탄산",
+          "still": "탄산 없이"
+        }
+      },
+      "strength": {
+        "title": "도수는 어느 정도가 좋아요?",
+        "short": "도수",
+        "options": {
+          "none": "무알콜",
+          "light": "약하게",
+          "medium": "보통",
+          "strong": "세게"
+        }
+      },
+      "tastes": {
+        "title": "어떤 맛이 끌리세요?",
+        "short": "맛",
+        "options": {
+          "sweet": "달달",
+          "sour": "새콤",
+          "bitter": "쌉쌀",
+          "fruity": "과일",
+          "refreshing": "청량",
+          "creamy": "크리미",
+          "herbal": "허브·민트",
+          "spicy": "생강·스파이시",
+          "coffee": "커피·초콜릿",
+          "nutty": "고소한",
+          "smoky": "스모키",
+          "tea": "차 향",
+          "dry": "드라이",
+          "boozy": "술맛 진하게"
+        }
+      },
+      "bases": {
+        "title": "좋아하는 술이 있나요?",
+        "short": "좋아하는 술",
+        "options": {
+          "gin": "진",
+          "vodka": "보드카",
+          "rum": "럼",
+          "tequila": "데킬라",
+          "mezcal": "메즈칼",
+          "bourbon": "버번·라이",
+          "scotch": "스카치",
+          "peated": "피트 위스키",
+          "brandy": "브랜디",
+          "amaro": "캄파리·아마로",
+          "vermouth": "베르무트",
+          "liqueur": "리큐르",
+          "korean": "전통주"
+        }
+      },
+      "styles": {
+        "title": "어떤 스타일을 즐기세요?",
+        "short": "스타일",
+        "options": {
+          "sour": "사워",
+          "stirred": "스피릿 포워드",
+          "highball": "하이볼·피즈",
+          "bitter": "비터·아페리티보",
+          "tropical": "트로피컬·티키",
+          "creamy": "크리미·디저트",
+          "spritz": "스프리츠",
+          "hot": "따뜻한 칵테일",
+          "classic": "클래식 그대로",
+          "twist": "새로운 변형"
+        }
+      },
+      "avoid": {
+        "title": "피하고 싶은 게 있나요?",
+        "short": "피하고 싶은 것",
+        "options": {
+          "gin": "진",
+          "vodka": "보드카",
+          "rum": "럼",
+          "tequila": "데킬라",
+          "whisky": "위스키",
+          "brandy": "브랜디",
+          "sweet": "너무 단 것",
+          "sour": "너무 신 것",
+          "bitter": "쓴맛",
+          "herbal": "허브 향",
+          "smoky": "스모키",
+          "dairy": "우유·크림",
+          "egg": "달걀 흰자",
+          "caffeine": "카페인",
+          "fizz": "탄산"
+        }
+      }
+    },
+    "steps": {
+      "cocktails": {
+        "title": "좋아하거나 마셔보고 싶은 칵테일이 있나요?",
+        "hint": "메뉴에서 이름으로 찾아 10개까지 고를 수 있어요. 없으면 넘어가도 돼요.",
+        "search": "칵테일 이름 검색"
+      },
+      "ingredients": {
+        "title": "바에 있는 재료 중 좋아하는 게 있나요?",
+        "hint": "진, 위스키, 리큐르 등을 이름으로 찾아 10개까지 고를 수 있어요.",
+        "search": "재료 이름 검색"
+      },
+      "finish": {
+        "title": "마지막으로 알려주세요"
+      }
+    },
+    "pickedAll": "10개를 모두 골랐습니다",
+    "remove": "{{name}} 빼기",
     "cannotHaveLabel": "못 먹는 재료 (선택)",
     "cannotHavePlaceholder": "예: 견과류, 우유",
+    "noteLabel": "바텐더에게 한마디 (선택)",
+    "notePlaceholder": "예: 스모키한 걸 좋아해요, 단 건 잘 못 마셔요",
     "submit": "보내기",
     "sending": "보내는 중...",
     "sent": "고맙습니다! 파티 준비에 반영할게요.",
@@ -124,29 +268,7 @@
     "humanCheckFailed": "사람 확인에 실패했습니다. 다시 확인한 뒤 보내주세요.",
     "closed": "지금은 설문을 받지 않습니다.",
     "tooMany": "답변이 몰리고 있습니다. 몇 분 뒤에 다시 시도해주세요.",
-    "submitError": "보내지 못했습니다. 다시 시도해주세요.",
-    "tastes": {
-      "refreshing": "청량",
-      "sweet": "달달",
-      "sour": "새콤",
-      "bitter": "쌉쌀",
-      "fruity": "과일",
-      "creamy": "크리미",
-      "boozy": "술맛 진하게"
-    },
-    "strengths": {
-      "light": "약하게",
-      "medium": "보통",
-      "strong": "세게"
-    },
-    "spirits": {
-      "gin": "진",
-      "vodka": "보드카",
-      "rum": "럼",
-      "tequila": "데킬라",
-      "whisky": "위스키",
-      "brandy": "브랜디"
-    }
+    "submitError": "보내지 못했습니다. 다시 시도해주세요."
   },
   "orders": {
     "title": "주문 현황",
