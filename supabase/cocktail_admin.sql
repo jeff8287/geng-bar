@@ -62,7 +62,7 @@ grant update on public.cocktail_settings to authenticated;
 
 -- Adds a recipe together with its ingredients, so a failure leaves nothing half-saved. The function runs
 -- with the caller's permissions, so the policies above let only hosts use it. Returns the new recipe's id.
---   recipe:      { name, category, description, instructions, garnish, glass_type, flavor_profile }
+--   recipe:      { name, category, description, instructions, garnish, glass_type, flavor_profile, is_trial }
 --   ingredients: [{ ingredient_id, amount, unit, is_optional }]
 create or replace function public.cocktail_add_recipe(recipe jsonb, ingredients jsonb) returns bigint
 language plpgsql
@@ -72,10 +72,11 @@ declare
   new_recipe_id bigint;
 begin
   insert into public.cocktail_recipes
-    (name, category, description, instructions, garnish, glass_type, flavor_profile)
+    (name, category, description, instructions, garnish, glass_type, flavor_profile, is_trial)
   values (
     recipe->>'name', recipe->>'category', recipe->>'description', recipe->>'instructions',
-    recipe->>'garnish', recipe->>'glass_type', nullif(recipe->'flavor_profile', 'null'::jsonb)
+    recipe->>'garnish', recipe->>'glass_type', nullif(recipe->'flavor_profile', 'null'::jsonb),
+    coalesce((recipe->>'is_trial')::boolean, false)
   )
   returning id into new_recipe_id;
 
@@ -108,7 +109,10 @@ begin
     instructions = recipe->>'instructions',
     garnish = recipe->>'garnish',
     glass_type = recipe->>'glass_type',
-    flavor_profile = nullif(recipe->'flavor_profile', 'null'::jsonb)
+    flavor_profile = nullif(recipe->'flavor_profile', 'null'::jsonb),
+    -- A browser still running an older build of the app does not send is_trial. The recipe then keeps
+    -- the value it has.
+    is_trial = coalesce((recipe->>'is_trial')::boolean, is_trial)
   where id = target_id;
   -- The policies keep an account that is not a host from changing the row, so the update finds nothing.
   if not found then

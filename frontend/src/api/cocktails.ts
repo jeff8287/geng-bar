@@ -78,6 +78,8 @@ export interface CocktailInput {
   instructions?: string
   garnish?: string
   glass_type?: string
+  // A trial recipe is still being tested; its reviews also ask whether to keep it on the menu.
+  is_trial: boolean
   flavor_profile: FlavorProfile | null
   ingredients: CocktailIngredientInput[]
 }

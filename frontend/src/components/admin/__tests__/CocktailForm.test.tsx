@@ -37,7 +37,7 @@ describe('CocktailForm', () => {
     expect(screen.getAllByLabelText('Amount').map((input) => (input as HTMLInputElement).value)).toEqual(['1 1/2', ''])
 
     fireEvent.change(screen.getAllByLabelText('Amount')[0], { target: { value: '2' } })
-    fireEvent.click(screen.getAllByRole('checkbox')[1])
+    fireEvent.click(screen.getAllByLabelText('optional')[1])
     fireEvent.click(screen.getByText('+ Add'))
     fireEvent.click(screen.getByText('Save'))
 
@@ -49,6 +49,7 @@ describe('CocktailForm', () => {
       instructions: undefined,
       garnish: 'nutmeg',
       glass_type: undefined,
+      is_trial: false,
       flavor_profile: { boozy: 0.5, sweet: 0.5, sour: 0, bitter: 0, fruity: 0 },
       ingredients: [
         { ingredient_id: 1, amount: '2', unit: 'oz', optional: false },
@@ -68,9 +69,21 @@ describe('CocktailForm', () => {
     expect(onSave).not.toHaveBeenCalled()
   })
 
+  it('shows whether the cocktail is a trial recipe and saves the changed mark', async () => {
+    const { onSave } = renderForm({ ...ALEXANDER, is_trial: true })
+    const trial = screen.getByLabelText(/^Trial recipe/)
+    expect(trial).toBeChecked()
+
+    fireEvent.click(trial)
+    fireEvent.click(screen.getByText('Save'))
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ is_trial: false })))
+  })
+
   it('asks for instructions only when the cocktail is new', () => {
     renderForm()
     expect(screen.getByRole('heading')).toHaveTextContent('Add Cocktail')
     expect(screen.getByLabelText('Instructions *')).toBeRequired()
+    expect(screen.getByLabelText(/^Trial recipe/)).not.toBeChecked()
   })
 })

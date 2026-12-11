@@ -56,6 +56,7 @@ export default function CocktailForm({ cocktail, ingredients, saving, onSave, on
       optional: line.is_optional,
     }))
   )
+  const [isTrial, setIsTrial] = useState(cocktail?.is_trial ?? false)
   const [error, setError] = useState('')
 
   function addEntry() {
@@ -91,6 +92,7 @@ export default function CocktailForm({ cocktail, ingredients, saving, onSave, on
         instructions: filled(fields.instructions),
         garnish: filled(fields.garnish),
         glass_type: filled(fields.glass_type),
+        is_trial: isTrial,
         flavor_profile: chosenIngredients.length > 0 ? estimateFlavorProfile(chosenIngredients) : null,
         ingredients: entries.map((entry) => {
           const amount = entry.amount.trim() || null
@@ -190,6 +192,18 @@ export default function CocktailForm({ cocktail, ingredients, saving, onSave, on
               />
             </div>
           </div>
+          <label className="flex items-start gap-2 text-xs text-gray-400">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={isTrial}
+              onChange={(e) => setIsTrial(e.target.checked)}
+            />
+            <span>
+              Trial recipe
+              <span className="block text-gray-500">Its reviews also ask guests whether it should join the menu.</span>
+            </span>
+          </label>
 
           <div>
             <div className="flex items-center justify-between mb-1">
