@@ -2,12 +2,16 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../contexts/AuthContext'
+import { useCocktailFacts } from '../../hooks/useCocktailFacts'
 import { useIngredients } from '../../hooks/useIngredients'
 import { useMenu } from '../../hooks/useMenu'
 import { useCreatePreference } from '../../hooks/usePreferences'
+import type { NewPreference } from '../../api/preferences'
+import { recommendCocktails } from '../../utils/recommend'
 import { MultiChoiceButtons } from '../ui/ChoiceButtons'
 import TurnstileCheck from '../ui/TurnstileCheck'
 import NamePicker from './NamePicker'
+import Suggestions from './Suggestions'
 import {
   LEVELS, MAX_PICKED_NAMES, QUESTION_IDS, QUESTIONS, STEPS, isQuestion,
   type Level, type QuestionId, type Step,
@@ -27,6 +31,9 @@ function stepKey(step: Step): string {
   return (isQuestion(step) ? 'preference.questions.' : 'preference.steps.') + step
 }
 
+// How many cocktails the form suggests to a guest who has just answered.
+const SUGGESTIONS_FOR_GUEST = 3
+
 interface PreferenceFormProps {
   // The code of the planned party the guest was invited to.
   invitationCode: string
@@ -41,6 +48,7 @@ export default function PreferenceForm({ invitationCode }: PreferenceFormProps) 
   const { t } = useTranslation()
   const { data: cocktails = [] } = useMenu()
   const { data: ingredients = [] } = useIngredients()
+  const cocktailFacts = useCocktailFacts()
   const createPreference = useCreatePreference(invitationCode)
   const [level, setLevel] = useState<Level | null>(null)
   const [stepIndex, setStepIndex] = useState(0)
@@ -53,18 +61,33 @@ export default function PreferenceForm({ invitationCode }: PreferenceFormProps) 
   // Counts failed submissions. Each one needs a new human check, so the check is mounted again.
   const [failedSubmissions, setFailedSubmissions] = useState(0)
   const [error, setError] = useState('')
-  const [sent, setSent] = useState(false)
+  // The answer as it was sent. Null until the guest has sent it.
+  const [sentPreference, setSentPreference] = useState<NewPreference | null>(null)
 
   const nickname = user?.nickname ?? user?.username ?? 'Guest'
 
-  if (sent) {
+  if (sentPreference) {
+    const recommendations = recommendCocktails(cocktailFacts, sentPreference, SUGGESTIONS_FOR_GUEST)
     return (
-      <div className="card p-6 text-center">
-        <span className="text-2xl mb-2 block">🎉</span>
-        <p className="text-emerald-400 font-medium mb-4">{t('preference.sent')}</p>
-        <button onClick={() => navigate('/menu')} className="btn-outline py-2 text-sm">
-          {t('preference.backToMenu')}
-        </button>
+      <div className="card p-6 space-y-4">
+        <div className="text-center">
+          <span className="text-2xl mb-2 block">🎉</span>
+          <p className="text-emerald-400 font-medium">{t('preference.sent')}</p>
+        </div>
+        {recommendations.length > 0 && (
+          <div>
+            <h2 className="text-white font-semibold mb-2">{t('preference.suggestions.title')}</h2>
+            <Suggestions recommendations={recommendations} ingredients={ingredients} />
+            {sentPreference.cannot_have && (
+              <p className="text-amber-400 text-xs mt-2">{t('preference.suggestions.cannotHaveNote')}</p>
+            )}
+          </div>
+        )}
+        <div className="text-center">
+          <button onClick={() => navigate('/menu')} className="btn-outline py-2 text-sm">
+            {t('preference.backToMenu')}
+          </button>
+        </div>
       </div>
     )
   }
@@ -113,20 +136,18 @@ export default function PreferenceForm({ invitationCode }: PreferenceFormProps) 
     setError('')
     // A guest can go back and answer as another kind of guest. Only what this kind was asked goes out.
     const asked = (candidate: Step) => steps.includes(candidate)
+    const preference: NewPreference = {
+      nickname,
+      level,
+      answers: Object.fromEntries(QUESTION_IDS.filter(asked).map((id) => [id, answers[id] ?? []])),
+      wanted_recipes: wantedRecipes,
+      liked_ingredients: asked('ingredients') ? likedIngredients : [],
+      cannot_have: cannotHave.trim(),
+      note: note.trim(),
+    }
     try {
-      await createPreference.mutateAsync({
-        preference: {
-          nickname,
-          level,
-          answers: Object.fromEntries(QUESTION_IDS.filter(asked).map((id) => [id, answers[id] ?? []])),
-          wanted_recipes: wantedRecipes,
-          liked_ingredients: asked('ingredients') ? likedIngredients : [],
-          cannot_have: cannotHave.trim(),
-          note: note.trim(),
-        },
-        turnstileToken,
-      })
-      setSent(true)
+      await createPreference.mutateAsync({ preference, turnstileToken })
+      setSentPreference(preference)
     } catch (submitError) {
       setTurnstileToken('')
       setFailedSubmissions((count) => count + 1)

@@ -268,7 +268,13 @@
     "humanCheckFailed": "The human check failed. Please do it again and send.",
     "closed": "The host is not taking answers now.",
     "tooMany": "Too many answers are coming in. Please try again in a few minutes.",
-    "submitError": "Could not send. Please try again."
+    "submitError": "Could not send. Please try again.",
+    "suggestions": {
+      "title": "These might suit you",
+      "withIngredient": "With {{name}}",
+      "similarTo": "Like {{name}}",
+      "cannotHaveNote": "These suggestions do not take what you cannot have into account. Please tell the bartender again when you order."
+    }
   },
   "orders": {
     "title": "Orders",

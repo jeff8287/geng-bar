@@ -4,15 +4,29 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import PreferenceForm from '../PreferenceForm'
 
 const sent: unknown[] = []
+const MENU = [
+  { id: 51, name: 'GIMLET', category: 'complex', is_available: true },
+  { id: 56, name: 'NEGRONI', category: 'complex', is_available: true },
+  { id: 60, name: 'GIN & TONIC', category: 'refreshing', is_available: true },
+]
+const INGREDIENTS = [
+  { id: 7, name: 'Laphroaig 10', category: 'Spirits', status: 'in_stock' as const, created_at: '', updated_at: '' },
+  { id: 8, name: 'Guam gin', category: 'Spirits', status: 'in_stock' as const, created_at: '', updated_at: '' },
+  { id: 9, name: 'Tonic Water', category: 'Juices', status: 'in_stock' as const, created_at: '', updated_at: '' },
+]
+const RECIPE_INGREDIENTS = [
+  { recipe_id: 60, ingredient_id: 8, amount: '2', unit: 'oz' },
+  { recipe_id: 60, ingredient_id: 9, amount: '4', unit: 'oz' },
+]
 vi.mock('../../../hooks/usePreferences', () => ({
   useCreatePreference: () => ({ isPending: false, mutateAsync: async (args: unknown) => { sent.push(args) } }),
 }))
-vi.mock('../../../hooks/useMenu', () => ({
-  useMenu: () => ({ data: [{ id: 51, name: 'GIMLET', is_available: true }, { id: 56, name: 'NEGRONI', is_available: true }] }),
-}))
-vi.mock('../../../hooks/useIngredients', () => ({
-  useIngredients: () => ({ data: [{ id: 7, name: 'Laphroaig 10', category: 'Spirits', status: 'in_stock' }] }),
-}))
+vi.mock('../../../hooks/useMenu', () => ({ useMenu: () => ({ data: MENU }) }))
+vi.mock('../../../hooks/useIngredients', () => ({ useIngredients: () => ({ data: INGREDIENTS }) }))
+vi.mock('../../../hooks/useCocktailFacts', async () => {
+  const { describeCocktails } = await import('../../../utils/cocktailFacts')
+  return { useCocktailFacts: () => describeCocktails(MENU, INGREDIENTS, RECIPE_INGREDIENTS) }
+})
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { nickname: 'tester', isAdmin: false } }) }))
 vi.mock('../../ui/TurnstileCheck', () => ({
   default: ({ onToken }: { onToken: (token: string) => void }) => {
@@ -49,7 +63,7 @@ describe('PreferenceForm', () => {
     }
   })
 
-  it('sends several picks per question and only what the guest was asked', async () => {
+  it('sends several picks per question and only what the guest was asked, then suggests cocktails', async () => {
     render(<MemoryRouter><PreferenceForm invitationCode="code" /></MemoryRouter>)
     // Answer one expert-only question, then go back and answer as a beginner.
     fireEvent.click(screen.getByText('I drink them often'))
@@ -89,6 +103,14 @@ describe('PreferenceForm', () => {
       },
     })
     expect(screen.getByText('Thank you! The host will plan with this.')).toBeTruthy()
+    // A beer drinker who likes light drinks is offered the light, fizzy cocktail, with the reasons, and
+    // is told that what they cannot have was not taken into account. The cocktail they picked is not
+    // offered again.
+    expect(screen.getByText('These might suit you')).toBeTruthy()
+    expect(screen.getByText('GIN & TONIC')).toBeTruthy()
+    expect(screen.getByText('Light · Fizzy · Refreshing')).toBeTruthy()
+    expect(screen.queryByText('GIMLET')).toBeNull()
+    expect(screen.getByText(/do not take what you cannot have into account/)).toBeTruthy()
   })
 })
 

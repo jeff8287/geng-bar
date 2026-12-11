@@ -4,10 +4,13 @@ import Header from '../components/layout/Header'
 import MobileNav from '../components/layout/MobileNav'
 import AvailabilityBadge from '../components/menu/AvailabilityBadge'
 import { LEVELS, QUESTION_IDS, type QuestionId } from '../components/preferences/questions'
+import Suggestions from '../components/preferences/Suggestions'
+import { useCocktailFacts } from '../hooks/useCocktailFacts'
 import { useEvents } from '../hooks/useEvents'
 import { useIngredients } from '../hooks/useIngredients'
 import { useMenu } from '../hooks/useMenu'
 import { usePreferences } from '../hooks/usePreferences'
+import { recommendCocktails } from '../utils/recommend'
 import type { Preference } from '../types'
 
 // A guest who answers twice keeps only the newer answer. The answers come oldest first, so a later
@@ -56,7 +59,7 @@ function ChoiceCounts({ title, counts, label }: ChoiceCountsProps) {
 }
 
 // What the guests of one party said they like: what they cannot have, totals for planning the menu
-// and the stock, and each guest's answer.
+// and the stock, and each guest's answer with the cocktails suggested for them.
 export default function AdminEventPreferences() {
   const { eventId } = useParams<{ eventId: string }>()
   const { t } = useTranslation()
@@ -65,8 +68,15 @@ export default function AdminEventPreferences() {
   const { data: answers = [], isLoading } = usePreferences(event?.code)
   const { data: cocktails = [] } = useMenu()
   const { data: ingredients = [] } = useIngredients()
+  const cocktailFacts = useCocktailFacts()
 
   const guests = latestAnswerPerGuest(answers)
+  const suggestionsByGuest = new Map(guests.map((guest) => [guest.id, recommendCocktails(cocktailFacts, guest)]))
+  // The cocktails suggested to the most guests, for deciding what the party's menu needs.
+  const suggestedCocktails = countPickedItems(
+    [...suggestionsByGuest.values()].flatMap((suggestions) => suggestions.map(({ cocktail }) => cocktail.id)),
+    cocktails
+  ).slice(0, 10)
   const wantedCocktails = countPickedItems(guests.flatMap((guest) => guest.wanted_recipes), cocktails)
   const likedIngredients = countPickedItems(guests.flatMap((guest) => guest.liked_ingredients), ingredients)
   const guestsWithLimits = guests.filter((guest) => guest.cannot_have)
@@ -146,6 +156,21 @@ export default function AdminEventPreferences() {
                   </ul>
                 </div>
               )}
+              {suggestedCocktails.length > 0 && (
+                <div>
+                  <h3 className="text-sm font-medium text-gray-400 mb-2">Cocktails suggested for these guests</h3>
+                  <ul className="divide-y divide-bar-border">
+                    {suggestedCocktails.map(({ item: cocktail, count }) => (
+                      <li key={cocktail.id} className="flex items-center justify-between gap-3 py-2">
+                        <span className="text-white text-sm truncate">
+                          {cocktail.name} <span className="text-gray-500">× {count}</span>
+                        </span>
+                        <AvailabilityBadge available={cocktail.is_available} size="sm" />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {likedIngredients.length > 0 && (
                 <div>
                   <h3 className="text-sm font-medium text-gray-400 mb-2">Ingredients they like</h3>
@@ -194,6 +219,16 @@ export default function AdminEventPreferences() {
                     )}
                     {guest.cannot_have && <p className="text-amber-400">Cannot have: {guest.cannot_have}</p>}
                     {guest.note && <p className="text-bar-gold">“{guest.note}”</p>}
+                    {suggestionsByGuest.get(guest.id)!.length > 0 && (
+                      <div className="pt-2">
+                        <p className="text-gray-500 mb-1">Suggested</p>
+                        <Suggestions
+                          recommendations={suggestionsByGuest.get(guest.id)!}
+                          ingredients={ingredients}
+                          showAvailability
+                        />
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

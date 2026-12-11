@@ -1,5 +1,7 @@
 import { supabase } from './supabase'
-import type { CocktailListItem, CocktailDetail, FlavorProfile, Ingredient, MenuFilters } from '../types'
+import type {
+  CocktailListItem, CocktailDetail, FlavorProfile, Ingredient, MenuFilters, RecipeIngredient,
+} from '../types'
 
 // Guests read the menu straight from Supabase. cocktail_menu is every recipe with its availability and
 // average rating worked out (supabase/cocktail_menu_view.sql).
@@ -46,6 +48,16 @@ export async function getAvailableIngredients(): Promise<Ingredient[]> {
     .neq('status', 'out_of_stock')
     .order('category')
     .order('name')
+  if (error) throw error
+  return data
+}
+
+// The ingredient lines of every recipe, for working out what each cocktail is like. Supabase returns
+// at most 1000 rows per request, which is more than twice what the menu holds now.
+export async function getRecipeIngredients(): Promise<RecipeIngredient[]> {
+  const { data, error } = await supabase
+    .from('cocktail_recipe_ingredients')
+    .select('recipe_id, ingredient_id, amount, unit')
   if (error) throw error
   return data
 }

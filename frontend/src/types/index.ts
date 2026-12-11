@@ -44,6 +44,14 @@ export interface CocktailIngredientResponse {
   is_optional: boolean
 }
 
+// One ingredient line of a recipe, a row of cocktail_recipe_ingredients
+export interface RecipeIngredient {
+  recipe_id: number
+  ingredient_id: number
+  amount: string | null
+  unit: string | null
+}
+
 export interface FlavorProfile {
   sweet: number
   sour: number

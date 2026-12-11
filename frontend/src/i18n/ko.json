@@ -268,7 +268,13 @@
     "humanCheckFailed": "사람 확인에 실패했습니다. 다시 확인한 뒤 보내주세요.",
     "closed": "지금은 설문을 받지 않습니다.",
     "tooMany": "답변이 몰리고 있습니다. 몇 분 뒤에 다시 시도해주세요.",
-    "submitError": "보내지 못했습니다. 다시 시도해주세요."
+    "submitError": "보내지 못했습니다. 다시 시도해주세요.",
+    "suggestions": {
+      "title": "이런 칵테일이 어울릴 것 같아요",
+      "withIngredient": "{{name}} 사용",
+      "similarTo": "{{name}} 스타일",
+      "cannotHaveNote": "못 먹는 재료는 이 추천에 반영되지 않았어요. 주문할 때 바텐더에게 한 번 더 알려주세요."
+    }
   },
   "orders": {
     "title": "주문 현황",
