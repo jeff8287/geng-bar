@@ -2,27 +2,47 @@
 -- stock. Apply after cocktail_events.sql (see the order in cocktail_menu.sql):
 --   supabase db query --linked -f supabase/cocktail_preferences.sql
 
+-- Whether a guest's picks have the shape { "<question>": ["<choice>", ...] } and a modest size.
+create or replace function public.cocktail_preference_answers_ok(answers jsonb) returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when jsonb_typeof(answers) <> 'object' or octet_length(answers::text) > 4000 then false
+    else not exists (
+      select 1
+      from jsonb_each(answers) as question
+      where jsonb_typeof(question.value) <> 'array'
+         or exists (
+           select 1 from jsonb_array_elements(question.value) as choice where jsonb_typeof(choice) <> 'string'
+         )
+    )
+  end
+$$;
+
+revoke all on function public.cocktail_preference_answers_ok(jsonb) from public, anon, authenticated;
+grant execute on function public.cocktail_preference_answers_ok(jsonb) to service_role;
+
 create table if not exists public.cocktail_preferences (
   id uuid primary key default gen_random_uuid(),
   event_code text not null references public.cocktail_events (code) on update cascade on delete cascade,
   -- A guest who answers again uses the same nickname, and the host's screen then shows the newer answer.
   nickname text not null check (char_length(btrim(nickname)) between 1 and 40),
-  -- Tastes the guest likes.
-  tastes text[] not null default '{}' check (
-    tastes <@ array['refreshing', 'sweet', 'sour', 'bitter', 'fruity', 'creamy', 'boozy']
-    and cardinality(tastes) <= 7
-  ),
-  -- How strong the guest likes drinks. Null when the guest did not say.
-  strength text check (strength in ('light', 'medium', 'strong')),
-  -- Base spirits the guest would rather not drink.
-  avoid_spirits text[] not null default '{}' check (
-    avoid_spirits <@ array['gin', 'vodka', 'rum', 'tequila', 'whisky', 'brandy']
-    and cardinality(avoid_spirits) <= 6
-  ),
-  -- Ids of up to five cocktails (cocktail_recipes) the guest wants to drink.
-  wanted_recipes bigint[] not null default '{}' check (cardinality(wanted_recipes) <= 5),
+  -- How well the guest knows cocktails. The form asks each kind of guest different questions.
+  level text not null check (level in ('beginner', 'regular', 'expert')),
+  -- The guest's picks for the questions with fixed choices, any number per question:
+  -- { "<question>": ["<choice>", ...] }. The form owns the questions and their choices
+  -- (frontend/src/components/preferences/questions.ts), so they can change without changing this table.
+  answers jsonb not null default '{}' check (public.cocktail_preference_answers_ok(answers)),
+  -- Ids of up to ten cocktails (cocktail_recipes) the guest likes or wants to drink.
+  wanted_recipes bigint[] not null default '{}' check (cardinality(wanted_recipes) <= 10),
+  -- Ids of up to ten of the bar's ingredients (cocktail_ingredients) the guest likes.
+  liked_ingredients bigint[] not null default '{}' check (cardinality(liked_ingredients) <= 10),
   -- Ingredients the guest cannot have, such as allergies.
   cannot_have text not null default '' check (char_length(cannot_have) <= 200),
+  -- Anything else the guest wants the bartender to know.
+  note text not null default '' check (char_length(note) <= 300),
   created_at timestamptz not null default now()
 );
 

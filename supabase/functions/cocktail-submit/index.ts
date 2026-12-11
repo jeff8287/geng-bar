@@ -32,7 +32,9 @@ const KINDS: Record<string, { table: string; columns: string[] }> = {
   // The answer's guard trigger accepts it only while the party with this invitation code is planned.
   preference: {
     table: 'cocktail_preferences',
-    columns: ['event_code', 'nickname', 'tastes', 'strength', 'avoid_spirits', 'wanted_recipes', 'cannot_have'],
+    columns: [
+      'event_code', 'nickname', 'level', 'answers', 'wanted_recipes', 'liked_ingredients', 'cannot_have', 'note',
+    ],
   },
 };
 
