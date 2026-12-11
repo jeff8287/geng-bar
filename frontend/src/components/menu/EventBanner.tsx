@@ -12,9 +12,14 @@ export default function EventBanner() {
 
   if (event.status === 'planned') {
     return (
-      <div className="mx-4 mt-3 card p-3">
-        <p className="text-white text-sm font-medium truncate">{event.name}</p>
-        <p className="text-gray-400 text-xs">{t('event.planned', { date: event.held_on })}</p>
+      <div className="mx-4 mt-3 card p-3 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-white text-sm font-medium truncate">{event.name}</p>
+          <p className="text-gray-400 text-xs">{t('event.planned', { date: event.held_on })}</p>
+        </div>
+        <button onClick={() => navigate('/preferences')} className="btn-outline py-1.5 text-xs shrink-0">
+          {t('preference.bannerButton')}
+        </button>
       </div>
     )
   }

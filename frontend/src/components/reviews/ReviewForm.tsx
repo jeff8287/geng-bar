@@ -6,41 +6,10 @@ import { useCreateReview } from '../../hooks/useReviews'
 import type { Adjustment, Verdict } from '../../types'
 import { ADJUSTMENT_CHOICES, ADJUSTMENT_FIELDS, type AdjustmentField } from './adjustments'
 import StarRating from './StarRating'
+import ChoiceButtons from '../ui/ChoiceButtons'
 import TurnstileCheck from '../ui/TurnstileCheck'
 
 const VERDICTS: Verdict[] = ['keep', 'revise', 'drop']
-
-interface ChoiceButtonsProps<T> {
-  options: { value: T; label: string }[]
-  value: T | null
-  onChange: (value: T | null) => void
-}
-
-// One row of options. Tapping the chosen option again clears the answer.
-function ChoiceButtons<T extends string | number>({ options, value, onChange }: ChoiceButtonsProps<T>) {
-  return (
-    <div className="flex flex-1 gap-2">
-      {options.map((option) => {
-        const chosen = option.value === value
-        return (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={chosen}
-            onClick={() => onChange(chosen ? null : option.value)}
-            className={`flex-1 px-2 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-              chosen
-                ? 'bg-bar-gold text-bar-bg border-bar-gold'
-                : 'border-bar-border text-gray-400 hover:text-bar-gold'
-            }`}
-          >
-            {option.label}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
 
 // Picks the message for a review the Edge Function or the database turned down.
 function submitErrorKey(error: unknown): string {

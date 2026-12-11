@@ -101,6 +101,53 @@
     "tooMany": "Too many orders are coming in. Please try again in a few minutes.",
     "submitError": "Could not place the order. Please try again."
   },
+  "preference": {
+    "bannerButton": "Tell us your taste",
+    "title": "Your taste",
+    "intro": "This helps the host get ready. Only the host sees your answer.",
+    "answeringAs": "Answering as",
+    "tastesLabel": "Tastes you like (pick any)",
+    "strengthLabel": "Strength (optional)",
+    "avoidLabel": "Spirits you would rather avoid (optional)",
+    "wantedLabel": "Cocktails you want to drink (up to 5)",
+    "wantedSearch": "Search cocktail names",
+    "wantedFull": "You picked all five",
+    "removeCocktail": "Remove {{name}}",
+    "cannotHaveLabel": "Things you cannot have (optional)",
+    "cannotHavePlaceholder": "e.g. nuts, milk",
+    "submit": "Send",
+    "sending": "Sending...",
+    "sent": "Thank you! The host will plan with this.",
+    "backToMenu": "See the menu",
+    "noEvent": "No event is asking for preferences right now.",
+    "humanCheck": "Please finish the human check before sending.",
+    "humanCheckFailed": "The human check failed. Please do it again and send.",
+    "closed": "The host is not taking answers now.",
+    "tooMany": "Too many answers are coming in. Please try again in a few minutes.",
+    "submitError": "Could not send. Please try again.",
+    "tastes": {
+      "refreshing": "Refreshing",
+      "sweet": "Sweet",
+      "sour": "Sour",
+      "bitter": "Bitter",
+      "fruity": "Fruity",
+      "creamy": "Creamy",
+      "boozy": "Boozy"
+    },
+    "strengths": {
+      "light": "Light",
+      "medium": "Medium",
+      "strong": "Strong"
+    },
+    "spirits": {
+      "gin": "Gin",
+      "vodka": "Vodka",
+      "rum": "Rum",
+      "tequila": "Tequila",
+      "whisky": "Whisky",
+      "brandy": "Brandy"
+    }
+  },
   "orders": {
     "title": "Orders",
     "noEvent": "You are not at an event right now.",

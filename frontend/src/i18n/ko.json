@@ -101,6 +101,53 @@
     "tooMany": "주문이 몰리고 있습니다. 몇 분 뒤에 다시 시도해주세요.",
     "submitError": "주문하지 못했습니다. 다시 시도해주세요."
   },
+  "preference": {
+    "bannerButton": "취향 알려주기",
+    "title": "취향 설문",
+    "intro": "파티 준비에 참고할게요. 답변은 호스트만 봅니다.",
+    "answeringAs": "답변자",
+    "tastesLabel": "좋아하는 맛 (여러 개 선택)",
+    "strengthLabel": "도수 (선택)",
+    "avoidLabel": "피하고 싶은 술 (선택)",
+    "wantedLabel": "마시고 싶은 칵테일 (최대 5개)",
+    "wantedSearch": "칵테일 이름 검색",
+    "wantedFull": "5개를 모두 골랐습니다",
+    "removeCocktail": "{{name}} 빼기",
+    "cannotHaveLabel": "못 먹는 재료 (선택)",
+    "cannotHavePlaceholder": "예: 견과류, 우유",
+    "submit": "보내기",
+    "sending": "보내는 중...",
+    "sent": "고맙습니다! 파티 준비에 반영할게요.",
+    "backToMenu": "메뉴 보기",
+    "noEvent": "지금은 취향 설문을 받는 이벤트가 없습니다.",
+    "humanCheck": "사람 확인을 마친 뒤 보내주세요.",
+    "humanCheckFailed": "사람 확인에 실패했습니다. 다시 확인한 뒤 보내주세요.",
+    "closed": "지금은 설문을 받지 않습니다.",
+    "tooMany": "답변이 몰리고 있습니다. 몇 분 뒤에 다시 시도해주세요.",
+    "submitError": "보내지 못했습니다. 다시 시도해주세요.",
+    "tastes": {
+      "refreshing": "청량",
+      "sweet": "달달",
+      "sour": "새콤",
+      "bitter": "쌉쌀",
+      "fruity": "과일",
+      "creamy": "크리미",
+      "boozy": "술맛 진하게"
+    },
+    "strengths": {
+      "light": "약하게",
+      "medium": "보통",
+      "strong": "세게"
+    },
+    "spirits": {
+      "gin": "진",
+      "vodka": "보드카",
+      "rum": "럼",
+      "tequila": "데킬라",
+      "whisky": "위스키",
+      "brandy": "브랜디"
+    }
+  },
   "orders": {
     "title": "주문 현황",
     "noEvent": "지금 참여 중인 이벤트가 없습니다.",

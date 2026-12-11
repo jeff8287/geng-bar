@@ -7,7 +7,7 @@ const SUBMIT_ENDPOINT = SUPABASE_URL + '/functions/v1/cocktail-submit'
 // Saves one row of the given kind. Throws with the function's message when the human check or the
 // database rejects it.
 export async function submitAsGuest(
-  kind: 'tasting' | 'order',
+  kind: 'tasting' | 'order' | 'preference',
   row: Record<string, unknown>,
   turnstileToken: string,
 ): Promise<void> {

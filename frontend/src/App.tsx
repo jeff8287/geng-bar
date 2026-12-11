@@ -10,11 +10,13 @@ import LoginPage from './pages/LoginPage'
 import MenuPage from './pages/MenuPage'
 import CocktailDetailPage from './pages/CocktailDetailPage'
 import OrdersPage from './pages/OrdersPage'
+import PreferencesPage from './pages/PreferencesPage'
 
 const AdminDashboard = React.lazy(() => import('./pages/AdminDashboard'))
 const AdminInventory = React.lazy(() => import('./pages/AdminInventory'))
 const AdminCocktails = React.lazy(() => import('./pages/AdminCocktails'))
 const AdminEvents = React.lazy(() => import('./pages/AdminEvents'))
+const AdminEventPreferences = React.lazy(() => import('./pages/AdminEventPreferences'))
 const AdminOrders = React.lazy(() => import('./pages/AdminOrders'))
 
 function LoadingSpinner() {
@@ -77,6 +79,14 @@ function AppRoutes() {
         }
       />
       <Route
+        path="/preferences"
+        element={
+          <RequireAuth>
+            <PreferencesPage />
+          </RequireAuth>
+        }
+      />
+      <Route
         path="/admin"
         element={
           <RequireAdmin>
@@ -112,6 +122,16 @@ function AppRoutes() {
           <RequireAdmin>
             <Suspense fallback={<LoadingSpinner />}>
               <AdminEvents />
+            </Suspense>
+          </RequireAdmin>
+        }
+      />
+      <Route
+        path="/admin/events/:eventId/preferences"
+        element={
+          <RequireAdmin>
+            <Suspense fallback={<LoadingSpinner />}>
+              <AdminEventPreferences />
             </Suspense>
           </RequireAdmin>
         }

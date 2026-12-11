@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { QRCodeSVG } from 'qrcode.react'
 import Header from '../components/layout/Header'
@@ -19,6 +20,7 @@ function invitationLink(event: HostBarEvent): string {
 }
 
 function EventCard({ event }: { event: HostBarEvent }) {
+  const navigate = useNavigate()
   const updateStatus = useUpdateEventStatus()
   const [showQr, setShowQr] = useState(false)
   const link = invitationLink(event)
@@ -70,6 +72,12 @@ function EventCard({ event }: { event: HostBarEvent }) {
           <QRCodeSVG value={link} size={200} />
         </div>
       )}
+      <button
+        onClick={() => navigate('/admin/events/' + event.id + '/preferences')}
+        className="w-full btn-ghost border border-bar-border py-2 text-xs"
+      >
+        Guest preferences →
+      </button>
     </div>
   )
 }
