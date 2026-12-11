@@ -39,7 +39,7 @@ const HINTS: Record<string, string[]> = {
   'usual:juice': ['tastes:fruity', 'strength:light'],
   'usual:soda': ['fizz:sparkling', 'tastes:sweet'],
   'usual:rarely': ['strength:light'],
-  // The recipes do not say which whisky is peated.
+  // Few recipes call for peated whisky, so a guest who likes it also hears about scotch and smoky drinks.
   'bases:peated': ['bases:scotch', 'tastes:smoky'],
 }
 const HINT_WEIGHT = 0.5

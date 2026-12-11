@@ -42,6 +42,7 @@
 | Edge Function `cocktail-submit` | Cloudflare Turnstile 사람 확인을 통과한 리뷰, 주문, 설문 답변만 저장. 브라우저는 테이블에 직접 쓸 수 없습니다 | `supabase/functions/cocktail-submit/` |
 
 - 재료의 `status`를 `out_of_stock`으로 바꾸면 그 재료가 꼭 필요한 칵테일이 메뉴에서 품절로 표시됩니다.
+- 레시피는 술을 종류 이름의 재료(`gin`, `vodka`, `rum`, `tequila`, `bourbon`, `scotch whisky`, `peated whisky`, `whisky` 등)로 가리키고, 선반의 병(예: Tanqueray)은 레시피와 연결하지 않습니다. 한 종류의 술이 모두 떨어지면 종류 이름의 재료를 `out_of_stock`으로 바꿉니다.
 - `cocktail_recipes.is_trial`을 켠 시험 레시피는 리뷰 양식에서 메뉴 채택 의견도 함께 받습니다.
 - Turnstile 위젯은 beer 사이트와 함께 쓰며(호스트 `jeff8287.github.io`), 리뷰 양식은 action `cocktail-tasting`, 주문 양식은 `cocktail-order`, 설문 양식은 `cocktail-preference`로 토큰을 받습니다. 사람 확인은 공개 사이트에서만 통과합니다.
 - `cocktail-submit`의 확인과 저장은 같은 Supabase를 쓰는 프로젝트들의 공용 코드([jeff8287/supabase-shared](https://github.com/jeff8287/supabase-shared))가 합니다. 함수는 그 코드를 커밋 SHA로 고정해 가져오며, 테이블·함수 이름과 DB·Auth 규칙도 그 저장소 README에 있습니다.
@@ -79,6 +80,7 @@
 설문 답변으로 손님마다 어울리는 칵테일을 골라 이유와 함께 보여 줍니다. 관리자의 Guest preferences 화면에는 손님별 추천 5개와, 여러 손님에게 추천된 칵테일 집계가 나옵니다. 손님에게는 설문을 보낸 직후 화면에 3개가 나옵니다.
 
 - 칵테일의 특징(탄산, 도수, 맛, 베이스, 스타일)은 메뉴 카테고리와 레시피의 재료·분량에서 계산합니다(`frontend/src/utils/cocktailFacts.ts`). 도수는 재료 종류별 일반적인 알코올 도수와 분량으로 어림한 값입니다.
+- 위스키는 재료 이름으로 버번·라이, 스카치, 피트 위스키를 구분합니다. `whisky`라고만 적힌 레시피(위스키 하이볼 등)는 어떤 위스키로도 만들 수 있다고 보고 버번과 스카치를 좋아하는 손님 모두에게 맞는 것으로 칩니다.
 - 점수는 손님이 고른 선택지와 맞는 특징, 좋아한다고 한 재료가 들어 있는지, 직접 고른 칵테일과 얼마나 닮았는지로 매깁니다(`frontend/src/utils/recommend.ts`). "평소 마시는 것"은 약한 힌트로만 씁니다.
 - "피하고 싶은 것"에 해당하는 칵테일은 추천하지 않습니다. 손님이 직접 고른 칵테일은 추천에서 빼고, 같은 칵테일을 닮은 추천은 2개까지만 넣습니다. 진 피즈와 톰 콜린스처럼 거의 같은 술은 더 잘 맞는 하나만 추천합니다. 도수를 "무알콜"로만 고른 손님에게는 추천하지 않습니다.
 - 자유 입력인 "못 먹는 재료"는 추천에 반영되지 않습니다. 관리자가 추천과 함께 보고 판단해야 합니다.

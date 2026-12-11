@@ -19,6 +19,8 @@ const NAME_SIGNS = {
   mezcal: /mezcal/,
   bourbon: /bourbon|\brye\b/,
   whisky: /whisky|whiskey|scotch/,
+  scotch: /scotch|peated|islay/,
+  peated: /peated|islay/,
   brandy: /brandy|cognac/,
   amaro: /campari|aperol|fernet|averna|amaro|punt e mes|cynar/,
   vermouth: /vermouth|lillet/,
@@ -138,6 +140,12 @@ function tagsOf(cocktail: CocktailListItem, parts: Part[]): Set<string> {
     !creamy
   const spritz = has('sparklingWine') && (has('amaro') || /spritz/i.test(cocktail.name))
   const whisky = has('bourbon') || has('whisky')
+  // A recipe that says only "whisky" is made with whichever whisky the guest likes, so it fits bourbon
+  // and scotch drinkers alike.
+  const anyWhisky = parts.some(
+    (part) =>
+      NAME_SIGNS.whisky.test(part.name) && !NAME_SIGNS.bourbon.test(part.name) && !NAME_SIGNS.scotch.test(part.name)
+  )
   const hasLiqueur = parts.some(isSweetLiqueur)
 
   // Each line is one tag and whether this cocktail has it.
@@ -168,9 +176,9 @@ function tagsOf(cocktail: CocktailListItem, parts: Part[]): Set<string> {
     ['bases:rum', has('rum')],
     ['bases:tequila', has('tequila')],
     ['bases:mezcal', has('mezcal')],
-    ['bases:bourbon', has('bourbon')],
-    // The recipes say only "whisky", so a whisky that is not bourbon or rye counts as scotch.
-    ['bases:scotch', has('whisky') && !has('bourbon')],
+    ['bases:bourbon', has('bourbon') || anyWhisky],
+    ['bases:scotch', has('scotch') || anyWhisky],
+    ['bases:peated', has('peated')],
     ['bases:brandy', has('brandy')],
     ['bases:amaro', bitter],
     ['bases:vermouth', has('vermouth')],

@@ -60,6 +60,27 @@ describe('describeCocktails', () => {
   it('knows nothing about a recipe without ingredients', () => {
     expect(tagsOf('MYSTERY SHOT')).toEqual([])
   })
+
+  it('tells bourbon, scotch and peated whisky apart, and lets plain whisky stand for bourbon or scotch', () => {
+    const whiskies: Ingredient[] = ['bourbon', 'Rye Whiskey', 'scotch whisky', 'peated whisky', 'whisky'].map(
+      (name, index) => ({ id: index + 1, name, category: 'Spirits', status: 'in_stock', created_at: '', updated_at: '' })
+    )
+    // One cocktail per whisky, each a single pour of it.
+    const pours = describeCocktails(
+      whiskies.map((whisky) => ({ id: whisky.id, name: whisky.name, category: 'complex', is_available: true })),
+      whiskies,
+      whiskies.map((whisky) => ({ recipe_id: whisky.id, ingredient_id: whisky.id, amount: '2', unit: 'oz' })),
+    )
+    const whiskyBases = (name: string) =>
+      [...pours.find((facts) => facts.cocktail.name === name)!.tags].filter((tag) => tag.startsWith('bases:')).sort()
+
+    expect(whiskyBases('bourbon')).toEqual(['bases:bourbon'])
+    expect(whiskyBases('Rye Whiskey')).toEqual(['bases:bourbon'])
+    expect(whiskyBases('scotch whisky')).toEqual(['bases:scotch'])
+    expect(whiskyBases('peated whisky')).toEqual(['bases:peated', 'bases:scotch'])
+    expect(whiskyBases('whisky')).toEqual(['bases:bourbon', 'bases:scotch'])
+    expect(pours.every((facts) => facts.tags.has('avoid:whisky'))).toBe(true)
+  })
 })
 
 describe('recommendCocktails', () => {
