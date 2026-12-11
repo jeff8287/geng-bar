@@ -160,6 +160,28 @@ export default function AdminDashboard() {
             <h2 className="section-title">Quick Actions</h2>
             <div className="space-y-2">
               <button
+                onClick={() => navigate('/admin/orders')}
+                className="w-full card p-4 flex items-center gap-4 hover:border-bar-gold/40 transition-colors text-left"
+              >
+                <span className="text-2xl">🛎️</span>
+                <div>
+                  <p className="font-medium text-white">Order Queue</p>
+                  <p className="text-gray-500 text-xs">Make the drinks guests ordered</p>
+                </div>
+                <span className="text-gray-600 ml-auto">→</span>
+              </button>
+              <button
+                onClick={() => navigate('/admin/events')}
+                className="w-full card p-4 flex items-center gap-4 hover:border-bar-gold/40 transition-colors text-left"
+              >
+                <span className="text-2xl">🎉</span>
+                <div>
+                  <p className="font-medium text-white">Manage Events</p>
+                  <p className="text-gray-500 text-xs">Open a party for orders and share its link</p>
+                </div>
+                <span className="text-gray-600 ml-auto">→</span>
+              </button>
+              <button
                 onClick={() => navigate('/admin/inventory')}
                 className="w-full card p-4 flex items-center gap-4 hover:border-bar-gold/40 transition-colors text-left"
               >

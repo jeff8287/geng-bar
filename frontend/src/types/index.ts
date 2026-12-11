@@ -29,6 +29,7 @@ export interface CocktailDetail {
   image_local_path?: string
   // A trial recipe is still being tested; its reviews also ask whether to keep it on the menu.
   is_trial?: boolean
+  is_available: boolean
   created_at: string
   updated_at: string
   ingredients: CocktailIngredientResponse[]
@@ -61,6 +62,8 @@ export type Verdict = 'keep' | 'revise' | 'drop'
 export interface Review {
   id: string
   recipe_id: number
+  // The party during which the guest left the review, when there was one
+  event_id: number | null
   tasted_on: string
   nickname: string
   rating: number
@@ -85,6 +88,37 @@ export interface Ingredient {
 export interface AppSettings {
   filter_mode: 'strict' | 'flexible'
   updated_at: string
+}
+
+// A party at the bar, as a guest with its invitation link sees it.
+// planned: the party is coming. open: guests can order. closed: the party is over.
+export interface BarEvent {
+  id: number
+  name: string
+  held_on: string
+  status: 'planned' | 'open' | 'closed'
+}
+
+// A party as the host sees it, with the code that goes into the invitation link
+export interface HostBarEvent extends BarEvent {
+  code: string
+}
+
+export type OrderStatus = 'pending' | 'making' | 'done' | 'cancelled'
+
+// A drink ordered at a party, as every guest of the party may see it
+export interface Order {
+  id: string
+  recipe_id: number
+  recipe_name: string
+  nickname: string
+  status: OrderStatus
+  created_at: string
+}
+
+// An order as the host sees it, with the guest's note to the bartender
+export interface HostOrder extends Order {
+  note: string
 }
 
 export interface User {

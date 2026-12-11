@@ -1,15 +1,20 @@
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
+import { useBarEvent } from '../../contexts/EventContext'
 
 export default function MobileNav() {
   const navigate = useNavigate()
   const location = useLocation()
   const { isAdmin } = useAuth()
+  const { event } = useBarEvent()
 
   const items = [
     { label: 'Menu', icon: '🍸', path: '/menu' },
+    // Guests see their party's queue while it takes orders.
+    ...(event?.status === 'open' ? [{ label: 'Orders', icon: '🧾', path: '/orders' }] : []),
     ...(isAdmin
       ? [
+          { label: 'Queue', icon: '🛎️', path: '/admin/orders' },
           { label: 'Inventory', icon: '📦', path: '/admin/inventory' },
           { label: 'Cocktails', icon: '✏️', path: '/admin/cocktails' },
           { label: 'Dashboard', icon: '📊', path: '/admin' },

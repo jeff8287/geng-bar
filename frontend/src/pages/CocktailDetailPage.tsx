@@ -7,10 +7,12 @@ import FlavorChart from '../components/menu/FlavorChart'
 import StarRating from '../components/reviews/StarRating'
 import ReviewList from '../components/reviews/ReviewList'
 import ReviewForm from '../components/reviews/ReviewForm'
+import OrderForm from '../components/orders/OrderForm'
 import { useCocktailDetail } from '../hooks/useCocktailDetail'
 import { useReviews } from '../hooks/useReviews'
 import { useIngredients } from '../hooks/useIngredients'
 import { useAuth } from '../contexts/AuthContext'
+import { useBarEvent } from '../contexts/EventContext'
 import AvailabilityBadge from '../components/menu/AvailabilityBadge'
 import { getCocktailImageUrl } from '../utils/cocktailImage'
 
@@ -26,6 +28,7 @@ export default function CocktailDetailPage() {
   const { id } = useParams<{ id: string }>()
   const numId = id ? Number(id) : undefined
   const { isAdmin } = useAuth()
+  const { invitationCode, event } = useBarEvent()
   const { t } = useTranslation()
   const { data: cocktail, isLoading: loading, error: cocktailError } = useCocktailDetail(numId)
   const { data: reviews = [] } = useReviews(numId)
@@ -120,6 +123,17 @@ export default function CocktailDetailPage() {
             {/* Description */}
             {cocktail.description && (
               <p className="text-gray-300 text-sm leading-relaxed mb-6">{cocktail.description}</p>
+            )}
+
+            {/* Ordering, while the guest's party is open */}
+            {invitationCode && event?.status === 'open' && (
+              <section className="mb-6">
+                {cocktail.is_available ? (
+                  <OrderForm invitationCode={invitationCode} cocktailId={cocktail.id} />
+                ) : (
+                  <p className="card p-3 text-center text-gray-500 text-sm">{t('order.unavailable')}</p>
+                )}
+              </section>
             )}
 
             {/* Ingredients */}

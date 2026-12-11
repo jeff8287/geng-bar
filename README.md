@@ -10,6 +10,7 @@
 - **칵테일 메뉴** — 카테고리별 브라우징, 검색, 재료 기반 가용성 필터링
 - **칵테일 상세** — 레시피, 재료, 난이도, 글래스 타입, 가니쉬, 맛 프로필
 - **리뷰 시스템** — 게스트가 칵테일에 별점과 코멘트를 남길 수 있음
+- **이벤트와 주문** — 파티마다 초대 링크를 만들고, 손님이 주문하면 바텐더 대기열에 쌓임
 - **재고 관리** — 재료별 상태 관리 (in_stock / low / out_of_stock)
 - **관리자 대시보드** — 칵테일 CRUD, 재고 관리, 필터 모드 설정 (strict / flexible)
 - **인증** — 관리자 로그인 (Supabase Auth) + 게스트 닉네임 접속
@@ -34,13 +35,25 @@
 | `cocktail_settings` | 필터 모드(한 행). `strict`이면 부족(low) 재료가 필요한 칵테일도 품절로 보고, `flexible`이면 만들 수 있다고 봅니다 | `supabase/cocktail_menu.sql` |
 | `cocktail_tastings` | 게스트 리뷰(별점, 단맛·신맛·도수 조정 의견, 코멘트, 시험 레시피 채택 의견). 누구나 읽을 수 있습니다 | `supabase/cocktail_tastings.sql` |
 | `cocktail_admins`, `cocktail_is_admin()`, `cocktail_add_recipe()` | 관리자 계정 목록, 관리자 쓰기 정책, 칵테일과 재료를 한 번에 저장하는 함수 | `supabase/cocktail_admin.sql` |
+| `cocktail_events`, `cocktail_orders`, `cocktail_event()`, `cocktail_event_orders()` | 파티와 주문. 관리자만 테이블을 읽을 수 있고, 손님은 초대 코드를 넘겨야 하는 두 함수로만 자기 파티와 대기열을 봅니다 | `supabase/cocktail_events.sql` |
 | `cocktail_menu` (view) | 레시피에 제조 가능 여부와 평균 별점을 붙인 메뉴 | `supabase/cocktail_menu_view.sql` |
-| Edge Function `cocktail-submit` | Cloudflare Turnstile 사람 확인을 통과한 리뷰만 저장. 브라우저는 테이블에 직접 쓸 수 없습니다 | `supabase/functions/cocktail-submit/` |
+| Edge Function `cocktail-submit` | Cloudflare Turnstile 사람 확인을 통과한 리뷰와 주문만 저장. 브라우저는 테이블에 직접 쓸 수 없습니다 | `supabase/functions/cocktail-submit/` |
 
 - 재료의 `status`를 `out_of_stock`으로 바꾸면 그 재료가 꼭 필요한 칵테일이 메뉴에서 품절로 표시됩니다.
 - `cocktail_recipes.is_trial`을 켠 시험 레시피는 리뷰 양식에서 메뉴 채택 의견도 함께 받습니다.
-- Turnstile 위젯은 beer 사이트와 함께 쓰며(호스트 `jeff8287.github.io`), 리뷰 양식은 action `cocktail-tasting`으로 토큰을 받습니다. 사람 확인은 공개 사이트에서만 통과합니다.
+- Turnstile 위젯은 beer 사이트와 함께 쓰며(호스트 `jeff8287.github.io`), 리뷰 양식은 action `cocktail-tasting`, 주문 양식은 `cocktail-order`로 토큰을 받습니다. 사람 확인은 공개 사이트에서만 통과합니다.
 - `master`에 `frontend/` 변경을 올리면 `.github/workflows/deploy.yml`이 테스트, 빌드, 배포를 합니다.
+
+### 이벤트와 주문
+
+1. 관리자가 Dashboard → Manage Events에서 파티를 추가합니다. 파티마다 추측하기 어려운 초대 코드가 생기고, 초대 링크(`…/geng-bar/?event=<코드>`)를 복사하거나 QR로 보여 줄 수 있습니다.
+2. 손님이 초대 링크로 들어오면 그 브라우저에 코드가 저장되고, 메뉴에 파티 이름이 표시됩니다.
+3. 관리자가 파티를 Taking orders로 바꾸면 손님의 칵테일 상세 페이지에 주문 버튼이 생깁니다. 주문은 한 번에 한 파티만 받을 수 있습니다.
+4. 주문은 사람 확인을 거쳐 저장되고, 파티가 열려 있지 않거나 재료가 떨어진 칵테일이면 거절됩니다. 한 파티에서 10분에 60건까지 받습니다.
+5. 손님은 주문 현황에서 누가 무엇을 주문했고 어디까지 됐는지 봅니다. 바텐더에게 남긴 메모는 관리자만 봅니다.
+6. 관리자는 Order Queue에서 주문을 대기 → 제조 중 → 완료로 넘기거나 취소합니다.
+
+파티가 주문을 받는 동안 남긴 리뷰에는 그 파티가 함께 기록됩니다(`cocktail_tastings.event_id`).
 
 ### 관리자
 
@@ -57,6 +70,7 @@ supabase link --project-ref vhpblcsonyygiyinjbzy
 supabase db query --linked -f supabase/cocktail_menu.sql
 supabase db query --linked -f supabase/cocktail_tastings.sql
 supabase db query --linked -f supabase/cocktail_admin.sql
+supabase db query --linked -f supabase/cocktail_events.sql
 supabase db query --linked -f supabase/cocktail_menu_view.sql
 supabase functions deploy cocktail-submit --project-ref vhpblcsonyygiyinjbzy --use-api
 ```

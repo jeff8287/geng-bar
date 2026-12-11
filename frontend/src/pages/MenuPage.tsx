@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import Header from '../components/layout/Header'
 import MobileNav from '../components/layout/MobileNav'
 import FilterBar from '../components/menu/FilterBar'
+import EventBanner from '../components/menu/EventBanner'
 import CocktailGrid from '../components/menu/CocktailGrid'
 import CocktailRoulette from '../components/menu/CocktailRoulette'
 import IngredientSlotMachine from '../components/menu/IngredientSlotMachine'
@@ -61,6 +62,7 @@ export default function MenuPage() {
     <div className="min-h-screen bg-bar-bg flex flex-col">
       <Header />
       <FilterBar filters={filters} onChange={setFilters} />
+      <EventBanner />
 
       <main className="flex-1 pb-20">
         {/* Refresh indicator */}

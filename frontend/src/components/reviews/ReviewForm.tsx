@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../contexts/AuthContext'
+import { useBarEvent } from '../../contexts/EventContext'
 import { useCreateReview } from '../../hooks/useReviews'
 import type { Adjustment, Verdict } from '../../types'
 import { ADJUSTMENT_CHOICES, ADJUSTMENT_FIELDS, type AdjustmentField } from './adjustments'
 import StarRating from './StarRating'
-import TurnstileCheck from './TurnstileCheck'
+import TurnstileCheck from '../ui/TurnstileCheck'
 
 const VERDICTS: Verdict[] = ['keep', 'revise', 'drop']
 
@@ -57,6 +58,7 @@ interface ReviewFormProps {
 
 export default function ReviewForm({ cocktailId, isTrial }: ReviewFormProps) {
   const { user } = useAuth()
+  const { event } = useBarEvent()
   const { t } = useTranslation()
   const createReview = useCreateReview(cocktailId)
   const [rating, setRating] = useState(0)
@@ -88,7 +90,15 @@ export default function ReviewForm({ cocktailId, isTrial }: ReviewFormProps) {
     setError('')
     try {
       await createReview.mutateAsync({
-        review: { nickname, rating, ...adjustments, comment: comment.trim(), verdict },
+        review: {
+          // A review left while a party takes orders belongs to that party.
+          event_id: event?.status === 'open' ? event.id : null,
+          nickname,
+          rating,
+          ...adjustments,
+          comment: comment.trim(),
+          verdict,
+        },
         turnstileToken,
       })
       setSubmitted(true)

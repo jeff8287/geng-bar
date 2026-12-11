@@ -79,6 +79,43 @@
       "drop": "Drop it"
     }
   },
+  "event": {
+    "open": "Taking orders",
+    "planned": "Coming on {{date}}",
+    "viewOrders": "Orders"
+  },
+  "order": {
+    "button": "Order this",
+    "orderingAs": "Ordering as",
+    "note": "A word to the bartender (optional)",
+    "notePlaceholder": "e.g. less sweet",
+    "confirm": "Place order",
+    "sending": "Ordering...",
+    "sent": "Your order is in!",
+    "viewQueue": "See the orders",
+    "unavailable": "The bar is out of an ingredient, so this cannot be ordered now.",
+    "humanCheck": "Please finish the human check before ordering.",
+    "humanCheckFailed": "The human check failed. Please do it again and order.",
+    "closed": "The bar is not taking orders now.",
+    "outOfStock": "An ingredient just ran out. Please pick another cocktail.",
+    "tooMany": "Too many orders are coming in. Please try again in a few minutes.",
+    "submitError": "Could not place the order. Please try again."
+  },
+  "orders": {
+    "title": "Orders",
+    "noEvent": "You are not at an event right now.",
+    "notOpen": "The bar is not taking orders yet.",
+    "empty": "No orders yet.",
+    "inProgress": "In progress",
+    "finished": "Finished",
+    "mine": "mine",
+    "status": {
+      "pending": "Waiting",
+      "making": "Making",
+      "done": "Done",
+      "cancelled": "Cancelled"
+    }
+  },
   "admin": {
     "dashboard": "Dashboard",
     "welcomeBack": "Welcome back, Admin",

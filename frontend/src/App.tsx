@@ -2,16 +2,20 @@ import React, { Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
+import { EventProvider } from './contexts/EventContext'
 import { FavoritesProvider } from './contexts/FavoritesContext'
 import { ThemeProvider } from './contexts/ThemeContext'
 import ErrorBoundary from './components/ErrorBoundary'
 import LoginPage from './pages/LoginPage'
 import MenuPage from './pages/MenuPage'
 import CocktailDetailPage from './pages/CocktailDetailPage'
+import OrdersPage from './pages/OrdersPage'
 
 const AdminDashboard = React.lazy(() => import('./pages/AdminDashboard'))
 const AdminInventory = React.lazy(() => import('./pages/AdminInventory'))
 const AdminCocktails = React.lazy(() => import('./pages/AdminCocktails'))
+const AdminEvents = React.lazy(() => import('./pages/AdminEvents'))
+const AdminOrders = React.lazy(() => import('./pages/AdminOrders'))
 
 function LoadingSpinner() {
   return (
@@ -65,6 +69,14 @@ function AppRoutes() {
         }
       />
       <Route
+        path="/orders"
+        element={
+          <RequireAuth>
+            <OrdersPage />
+          </RequireAuth>
+        }
+      />
+      <Route
         path="/admin"
         element={
           <RequireAdmin>
@@ -94,6 +106,26 @@ function AppRoutes() {
           </RequireAdmin>
         }
       />
+      <Route
+        path="/admin/events"
+        element={
+          <RequireAdmin>
+            <Suspense fallback={<LoadingSpinner />}>
+              <AdminEvents />
+            </Suspense>
+          </RequireAdmin>
+        }
+      />
+      <Route
+        path="/admin/orders"
+        element={
+          <RequireAdmin>
+            <Suspense fallback={<LoadingSpinner />}>
+              <AdminOrders />
+            </Suspense>
+          </RequireAdmin>
+        }
+      />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
@@ -104,6 +136,7 @@ export default function App() {
     <ErrorBoundary>
       <ThemeProvider>
       <AuthProvider>
+        <EventProvider>
         <FavoritesProvider>
         <Suspense fallback={<LoadingSpinner />}>
         <AppRoutes />
@@ -126,6 +159,7 @@ export default function App() {
           }}
         />
       </FavoritesProvider>
+      </EventProvider>
       </AuthProvider>
       </ThemeProvider>
     </ErrorBoundary>
