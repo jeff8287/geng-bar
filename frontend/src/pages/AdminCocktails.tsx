@@ -1,86 +1,38 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
+import toast from 'react-hot-toast'
 import Header from '../components/layout/Header'
 import MobileNav from '../components/layout/MobileNav'
 import AvailabilityBadge from '../components/menu/AvailabilityBadge'
+import CocktailForm from '../components/admin/CocktailForm'
 import { useMenu } from '../hooks/useMenu'
 import { useIngredients } from '../hooks/useIngredients'
-import { useCreateCocktail, useDeleteCocktail } from '../hooks/useCocktailAdmin'
-import type { NewCocktail, NewCocktailIngredient } from '../api/cocktails'
-import { estimateFlavorProfile } from '../utils/flavorProfile'
-
-// The fields the host types in. Ingredients have their own list, and the flavor profile is worked out.
-type CocktailForm = Omit<NewCocktail, 'ingredients' | 'flavor_profile'>
-type IngredientEntry = NewCocktailIngredient
-
-const CATEGORIES = ['refreshing', 'sweet', 'complex', 'tropical', 'seasonal', 'shots']
-
-const EMPTY_FORM: CocktailForm = {
-  name: '',
-  category: 'refreshing',
-  description: '',
-  instructions: '',
-  garnish: '',
-  glass_type: '',
-}
+import { useCreateCocktail, useDeleteCocktail, useUpdateCocktail } from '../hooks/useCocktailAdmin'
+import { getCocktailDetail } from '../api/cocktails'
+import type { CocktailDetail } from '../types'
 
 export default function AdminCocktails() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { data: cocktails = [], isLoading: loading } = useMenu()
   const { data: allIngredients = [] } = useIngredients()
   const createMutation = useCreateCocktail()
+  const updateMutation = useUpdateCocktail()
   const deleteMutation = useDeleteCocktail()
-  const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState<CocktailForm>(EMPTY_FORM)
-  const [ingredientEntries, setIngredientEntries] = useState<IngredientEntry[]>([])
-  const [error, setError] = useState('')
+  // What the form is open for: a new cocktail, or the cocktail being changed.
+  const [form, setForm] = useState<CocktailDetail | 'new' | null>(null)
   const [search, setSearch] = useState('')
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null)
 
-  const saving = createMutation.isPending
-
-  function openAddForm() {
-    setForm(EMPTY_FORM)
-    setIngredientEntries([])
-    setShowForm(true)
-    setError('')
-  }
-
-  function addIngredientEntry() {
-    if (allIngredients.length === 0) return
-    setIngredientEntries([...ingredientEntries, {
-      ingredient_id: allIngredients[0].id,
-      amount: '1',
-      unit: 'oz',
-      optional: false,
-    }])
-  }
-
-  function updateEntry(index: number, patch: Partial<IngredientEntry>) {
-    setIngredientEntries(ingredientEntries.map((e, i) => i === index ? { ...e, ...patch } : e))
-  }
-
-  function removeEntry(index: number) {
-    setIngredientEntries(ingredientEntries.filter((_, i) => i !== index))
-  }
-
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault()
-    if (!form.name.trim()) return
-    setError('')
+  // The form starts from the recipe as the database has it now, because saving replaces the recipe's
+  // ingredient lines with the form's.
+  async function openEditForm(id: number) {
     try {
-      const chosenIngredients = allIngredients.filter((ingredient) =>
-        ingredientEntries.some((entry) => entry.ingredient_id === ingredient.id)
-      )
-      await createMutation.mutateAsync({
-        ...form,
-        ingredients: ingredientEntries,
-        flavor_profile: chosenIngredients.length > 0 ? estimateFlavorProfile(chosenIngredients) : null,
-      })
-      setShowForm(false)
+      setForm(await queryClient.fetchQuery({ queryKey: ['cocktail', id], queryFn: () => getCocktailDetail(id), staleTime: 0 }))
     } catch {
-      setError('Could not save cocktail.')
+      toast.error('Could not load cocktail')
     }
   }
 
@@ -89,7 +41,7 @@ export default function AdminCocktails() {
       await deleteMutation.mutateAsync(id)
       setDeleteConfirm(null)
     } catch {
-      setError('Could not delete cocktail.')
+      // useDeleteCocktail shows the failure, and the dialog stays open.
     }
   }
 
@@ -115,7 +67,7 @@ export default function AdminCocktails() {
               placeholder="Search cocktails..."
               className="input-field flex-1 py-2 text-sm"
             />
-            <button onClick={openAddForm} className="btn-gold py-2 text-sm shrink-0">
+            <button onClick={() => setForm('new')} className="btn-gold py-2 text-sm shrink-0">
               + Add
             </button>
           </div>
@@ -167,6 +119,13 @@ export default function AdminCocktails() {
                       👁
                     </button>
                     <button
+                      onClick={() => openEditForm(cocktail.id)}
+                      className="text-gray-500 hover:text-bar-gold transition-colors text-sm p-1"
+                      title="Edit"
+                    >
+                      ✏️
+                    </button>
+                    <button
                       onClick={() => setDeleteConfirm(cocktail.id)}
                       className="text-gray-500 hover:text-red-400 transition-colors text-sm p-1"
                       title="Delete"
@@ -201,163 +160,18 @@ export default function AdminCocktails() {
             </div>
           )}
 
-          {/* Add/Edit Form Modal */}
-          {showForm && (
-            <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center overflow-y-auto">
-              <div
-                className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-                onClick={() => setShowForm(false)}
-              />
-              <motion.div
-                initial={{ opacity: 0, y: 40 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-                className="relative w-full max-w-lg bg-bar-card border border-bar-border rounded-t-2xl sm:rounded-2xl p-6 z-10 my-auto mx-4 max-h-[90vh] overflow-y-auto"
-              >
-                <h3 className="font-semibold text-white mb-4">Add Cocktail</h3>
-                <form onSubmit={handleSave} className="space-y-3">
-                  <div>
-                    <label className="block text-xs text-gray-400 mb-1">Name *</label>
-                    <input
-                      type="text"
-                      value={form.name}
-                      onChange={(e) => setForm({ ...form, name: e.target.value })}
-                      className="input-field text-sm"
-                      required
-                      autoFocus
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs text-gray-400 mb-1">Category</label>
-                      <select
-                        value={form.category}
-                        onChange={(e) => setForm({ ...form, category: e.target.value })}
-                        className="input-field text-sm"
-                      >
-                        {CATEGORIES.map((c) => (
-                          <option key={c} value={c}>{c}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs text-gray-400 mb-1">Glass Type</label>
-                      <input
-                        type="text"
-                        value={form.glass_type ?? ''}
-                        onChange={(e) => setForm({ ...form, glass_type: e.target.value })}
-                        className="input-field text-sm"
-                        placeholder="Rocks, Coupe, etc."
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-xs text-gray-400 mb-1">Description</label>
-                    <textarea
-                      value={form.description ?? ''}
-                      onChange={(e) => setForm({ ...form, description: e.target.value })}
-                      className="input-field text-sm resize-none"
-                      rows={2}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs text-gray-400 mb-1">Instructions *</label>
-                    <textarea
-                      value={form.instructions}
-                      onChange={(e) => setForm({ ...form, instructions: e.target.value })}
-                      className="input-field text-sm resize-none"
-                      rows={3}
-                      required
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-xs text-gray-400 mb-1">Garnish</label>
-                      <input
-                        type="text"
-                        value={form.garnish ?? ''}
-                        onChange={(e) => setForm({ ...form, garnish: e.target.value })}
-                        className="input-field text-sm"
-                        placeholder="Lime wedge"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Ingredients */}
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <label className="text-xs text-gray-400">Ingredients</label>
-                      <button
-                        type="button"
-                        onClick={addIngredientEntry}
-                        className="text-xs text-bar-gold hover:text-bar-gold-light"
-                      >
-                        + Add
-                      </button>
-                    </div>
-                    <div className="space-y-2">
-                      {ingredientEntries.map((entry, i) => (
-                        <div key={i} className="flex items-center gap-2">
-                          <select
-                            value={entry.ingredient_id}
-                            onChange={(e) => updateEntry(i, { ingredient_id: Number(e.target.value) })}
-                            className="input-field text-xs flex-1 py-1.5"
-                          >
-                            {allIngredients.map((ing) => (
-                              <option key={ing.id} value={ing.id}>{ing.name}</option>
-                            ))}
-                          </select>
-                          <input
-                            type="text"
-                            value={entry.amount}
-                            onChange={(e) => updateEntry(i, { amount: e.target.value })}
-                            placeholder="1"
-                            className="input-field text-xs w-14 py-1.5"
-                          />
-                          <input
-                            type="text"
-                            value={entry.unit}
-                            onChange={(e) => updateEntry(i, { unit: e.target.value })}
-                            placeholder="oz"
-                            className="input-field text-xs w-14 py-1.5"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => removeEntry(i)}
-                            className="text-gray-600 hover:text-red-400 text-sm shrink-0"
-                          >
-                            ×
-                          </button>
-                        </div>
-                      ))}
-                      {ingredientEntries.length === 0 && (
-                        <p className="text-gray-600 text-xs text-center py-2">
-                          No ingredients added yet
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  {error && <p className="text-red-400 text-xs">{error}</p>}
-                  <div className="flex gap-3 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowForm(false)}
-                      className="flex-1 btn-ghost border border-bar-border"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={saving || !form.name.trim()}
-                      className="flex-1 btn-gold"
-                    >
-                      {saving ? 'Saving...' : 'Save'}
-                    </button>
-                  </div>
-                </form>
-              </motion.div>
-            </div>
+          {form !== null && (
+            <CocktailForm
+              cocktail={form === 'new' ? undefined : form}
+              ingredients={allIngredients}
+              saving={createMutation.isPending || updateMutation.isPending}
+              onSave={(cocktail) =>
+                form === 'new'
+                  ? createMutation.mutateAsync(cocktail)
+                  : updateMutation.mutateAsync({ id: form.id, cocktail })
+              }
+              onClose={() => setForm(null)}
+            />
           )}
         </motion.div>
       </main>

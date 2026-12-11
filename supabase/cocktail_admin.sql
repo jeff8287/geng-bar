@@ -91,3 +91,38 @@ $$;
 
 revoke all on function public.cocktail_add_recipe(jsonb, jsonb) from public, anon;
 grant execute on function public.cocktail_add_recipe(jsonb, jsonb) to authenticated, service_role;
+
+-- Changes a recipe and replaces its ingredients together, so a failure leaves the recipe as it was. The
+-- arguments have the shape cocktail_add_recipe takes, and the function also runs with the caller's
+-- permissions.
+create or replace function public.cocktail_update_recipe(target_id bigint, recipe jsonb, ingredients jsonb)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+begin
+  update public.cocktail_recipes set
+    name = recipe->>'name',
+    category = recipe->>'category',
+    description = recipe->>'description',
+    instructions = recipe->>'instructions',
+    garnish = recipe->>'garnish',
+    glass_type = recipe->>'glass_type',
+    flavor_profile = nullif(recipe->'flavor_profile', 'null'::jsonb)
+  where id = target_id;
+  -- The policies keep an account that is not a host from changing the row, so the update finds nothing.
+  if not found then
+    raise exception 'cocktail % does not exist or this account may not change it', target_id;
+  end if;
+
+  delete from public.cocktail_recipe_ingredients where recipe_id = target_id;
+  insert into public.cocktail_recipe_ingredients (recipe_id, ingredient_id, amount, unit, is_optional)
+  select
+    target_id, (item->>'ingredient_id')::bigint, item->>'amount', item->>'unit',
+    coalesce((item->>'is_optional')::boolean, false)
+  from jsonb_array_elements(ingredients) as item;
+end
+$$;
+
+revoke all on function public.cocktail_update_recipe(bigint, jsonb, jsonb) from public, anon;
+grant execute on function public.cocktail_update_recipe(bigint, jsonb, jsonb) to authenticated, service_role;

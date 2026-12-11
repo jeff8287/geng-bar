@@ -35,7 +35,7 @@
 | `cocktail_recipes`, `cocktail_ingredients`, `cocktail_recipe_ingredients` | 메뉴 원본. 누구나 읽을 수 있고, 관리자만 고칠 수 있습니다 | `supabase/cocktail_menu.sql` |
 | `cocktail_settings` | 필터 모드(한 행). `strict`이면 부족(low) 재료가 필요한 칵테일도 품절로 보고, `flexible`이면 만들 수 있다고 봅니다 | `supabase/cocktail_menu.sql` |
 | `cocktail_tastings` | 게스트 리뷰(별점, 단맛·신맛·도수 조정 의견, 코멘트, 시험 레시피 채택 의견). 누구나 읽을 수 있습니다 | `supabase/cocktail_tastings.sql` |
-| `cocktail_admins`, `cocktail_is_admin()`, `cocktail_add_recipe()` | 관리자 계정 목록, 관리자 쓰기 정책, 칵테일과 재료를 한 번에 저장하는 함수 | `supabase/cocktail_admin.sql` |
+| `cocktail_admins`, `cocktail_is_admin()`, `cocktail_add_recipe()`, `cocktail_update_recipe()` | 관리자 계정 목록, 관리자 쓰기 정책, 칵테일과 재료를 한 번에 저장하거나 고치는 함수 | `supabase/cocktail_admin.sql` |
 | `cocktail_events`, `cocktail_orders`, `cocktail_event()`, `cocktail_event_orders()` | 파티와 주문. 관리자만 테이블을 읽을 수 있고, 손님은 초대 코드를 넘겨야 하는 두 함수로만 자기 파티와 대기열을 봅니다 | `supabase/cocktail_events.sql` |
 | `cocktail_preferences` | 파티 전 취향 설문 답변. 못 먹는 재료가 들어갈 수 있어 관리자만 읽을 수 있습니다 | `supabase/cocktail_preferences.sql` |
 | `cocktail_menu` (view) | 레시피에 제조 가능 여부와 평균 별점을 붙인 메뉴 | `supabase/cocktail_menu_view.sql` |
@@ -88,7 +88,7 @@
 
 ### 관리자
 
-관리자는 로그인 화면의 Admin에서 Supabase 계정(이메일, 비밀번호)으로 로그인해 재고 상태, 재료와 칵테일 추가, 칵테일 삭제, 필터 모드를 바꿉니다. 이 Supabase 프로젝트의 계정은 bjcp-app 등과 함께 쓰므로, 로그인만으로는 권한이 없고 `cocktail_admins`에 등록된 계정만 메뉴를 고칠 수 있습니다. 계정을 관리자로 등록하려면:
+관리자는 로그인 화면의 Admin에서 Supabase 계정(이메일, 비밀번호)으로 로그인해 재고 상태, 재료와 칵테일 추가, 칵테일 수정과 삭제, 필터 모드를 바꿉니다. Cocktails 화면의 연필 버튼은 칵테일의 이름과 설명, 재료별 분량과 선택 재료 여부를 고치는 양식을 엽니다. 선택 재료는 품절이어도 칵테일이 메뉴에 남고, 저장하면 맛 프로필을 재료에서 다시 계산합니다. 이 Supabase 프로젝트의 계정은 bjcp-app 등과 함께 쓰므로, 로그인만으로는 권한이 없고 `cocktail_admins`에 등록된 계정만 메뉴를 고칠 수 있습니다. 계정을 관리자로 등록하려면:
 
 ```sql
 insert into public.cocktail_admins (user_id) select id from auth.users where email = '<관리자 이메일>';

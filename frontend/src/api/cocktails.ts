@@ -62,16 +62,16 @@ export async function getRecipeIngredients(): Promise<RecipeIngredient[]> {
   return data
 }
 
-// One ingredient line of a new cocktail, as the host's form holds it.
-export interface NewCocktailIngredient {
+// One ingredient line of a cocktail the host saves. A garnish or a seasoning has no amount.
+export interface CocktailIngredientInput {
   ingredient_id: number
-  amount: string
-  unit: string
+  amount: string | null
+  unit: string | null
   optional: boolean
 }
 
-// What the host fills in for a new cocktail, with the flavor profile worked out from its ingredients.
-export interface NewCocktail {
+// What the host fills in for a cocktail, with the flavor profile worked out from its ingredients.
+export interface CocktailInput {
   name: string
   category: string
   description?: string
@@ -79,18 +79,30 @@ export interface NewCocktail {
   garnish?: string
   glass_type?: string
   flavor_profile: FlavorProfile | null
-  ingredients: NewCocktailIngredient[]
+  ingredients: CocktailIngredientInput[]
 }
 
 // The writes below succeed only for a signed-in host (supabase/cocktail_admin.sql).
 
-// Saves the cocktail and its ingredients together through the cocktail_add_recipe database function.
-export async function createCocktail(cocktail: NewCocktail): Promise<void> {
+// The arguments the cocktail_add_recipe and cocktail_update_recipe database functions share.
+function recipeArguments(cocktail: CocktailInput) {
   const { ingredients, ...recipe } = cocktail
-  const { error } = await supabase.rpc('cocktail_add_recipe', {
+  return {
     recipe,
     ingredients: ingredients.map(({ optional, ...ingredient }) => ({ ...ingredient, is_optional: optional })),
-  })
+  }
+}
+
+// Saves the cocktail and its ingredients together through the cocktail_add_recipe database function.
+export async function createCocktail(cocktail: CocktailInput): Promise<void> {
+  const { error } = await supabase.rpc('cocktail_add_recipe', recipeArguments(cocktail))
+  if (error) throw error
+}
+
+// Changes the cocktail and replaces its ingredients together through the cocktail_update_recipe
+// database function.
+export async function updateCocktail(id: number, cocktail: CocktailInput): Promise<void> {
+  const { error } = await supabase.rpc('cocktail_update_recipe', { target_id: id, ...recipeArguments(cocktail) })
   if (error) throw error
 }
 
