@@ -44,6 +44,7 @@
 - 재료의 `status`를 `out_of_stock`으로 바꾸면 그 재료가 꼭 필요한 칵테일이 메뉴에서 품절로 표시됩니다.
 - `cocktail_recipes.is_trial`을 켠 시험 레시피는 리뷰 양식에서 메뉴 채택 의견도 함께 받습니다.
 - Turnstile 위젯은 beer 사이트와 함께 쓰며(호스트 `jeff8287.github.io`), 리뷰 양식은 action `cocktail-tasting`, 주문 양식은 `cocktail-order`, 설문 양식은 `cocktail-preference`로 토큰을 받습니다. 사람 확인은 공개 사이트에서만 통과합니다.
+- `cocktail-submit`의 확인과 저장은 같은 Supabase를 쓰는 프로젝트들의 공용 코드([jeff8287/supabase-shared](https://github.com/jeff8287/supabase-shared))가 합니다. 함수는 그 코드를 커밋 SHA로 고정해 가져오며, 테이블·함수 이름과 DB·Auth 규칙도 그 저장소 README에 있습니다.
 - `master`에 `frontend/` 변경을 올리면 `.github/workflows/deploy.yml`이 테스트, 빌드, 배포를 합니다.
 
 ### 이벤트와 주문
