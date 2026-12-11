@@ -19,7 +19,15 @@ const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 const KINDS: Record<string, { table: string; columns: string[] }> = {
   tasting: {
     table: 'cocktail_tastings',
-    columns: ['recipe_id', 'tasted_on', 'nickname', 'rating', 'sweetness', 'sourness', 'strength', 'comment', 'verdict'],
+    columns: [
+      'recipe_id', 'event_id', 'tasted_on', 'nickname', 'rating', 'sweetness', 'sourness', 'strength', 'comment',
+      'verdict',
+    ],
+  },
+  // The order's guard trigger accepts it only while the party with this invitation code is open.
+  order: {
+    table: 'cocktail_orders',
+    columns: ['event_code', 'recipe_id', 'nickname', 'note'],
   },
 };
 

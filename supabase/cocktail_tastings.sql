@@ -15,6 +15,7 @@ create table if not exists public.cocktail_tastings (
   -- Only for trial recipes: keep it on the menu, revise it and try again, or drop it.
   verdict text check (verdict in ('keep', 'revise', 'drop')),
   created_at timestamptz not null default now()
+  -- cocktail_events.sql adds event_id, the party during which the tasting was left.
 );
 
 create index if not exists cocktail_tastings_recipe_idx on public.cocktail_tastings (recipe_id, created_at);
