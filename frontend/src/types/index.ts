@@ -83,6 +83,11 @@ export interface Review {
   created_at: string
 }
 
+// A review with the name of the cocktail it is about, for lists that span cocktails
+export interface EventReview extends Review {
+  recipe_name: string
+}
+
 export interface Ingredient {
   id: number
   name: string

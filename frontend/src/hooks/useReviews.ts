@@ -1,11 +1,20 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { getReviews, createReview, type NewReview } from '../api/reviews'
+import { getReviews, getEventReviews, createReview, type NewReview } from '../api/reviews'
 
 export function useReviews(cocktailId: number | undefined) {
   return useQuery({
     queryKey: ['reviews', cocktailId],
     queryFn: () => getReviews(cocktailId!),
     enabled: !!cocktailId,
+  })
+}
+
+// The reviews of the host's party. Pass undefined until the party is known.
+export function useEventReviews(eventId: number | undefined) {
+  return useQuery({
+    queryKey: ['event-reviews', eventId],
+    queryFn: () => getEventReviews(eventId!),
+    enabled: !!eventId,
   })
 }
 

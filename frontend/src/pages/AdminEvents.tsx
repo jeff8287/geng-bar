@@ -72,12 +72,20 @@ function EventCard({ event }: { event: HostBarEvent }) {
           <QRCodeSVG value={link} size={200} />
         </div>
       )}
-      <button
-        onClick={() => navigate('/admin/events/' + event.id + '/preferences')}
-        className="w-full btn-ghost border border-bar-border py-2 text-xs"
-      >
-        Guest preferences →
-      </button>
+      <div className="flex gap-2">
+        <button
+          onClick={() => navigate('/admin/events/' + event.id + '/preferences')}
+          className="flex-1 btn-ghost border border-bar-border py-2 text-xs"
+        >
+          Guest preferences →
+        </button>
+        <button
+          onClick={() => navigate('/admin/events/' + event.id + '/reviews')}
+          className="flex-1 btn-ghost border border-bar-border py-2 text-xs"
+        >
+          Reviews →
+        </button>
+      </div>
     </div>
   )
 }

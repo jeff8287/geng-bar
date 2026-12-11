@@ -17,6 +17,7 @@ const AdminInventory = React.lazy(() => import('./pages/AdminInventory'))
 const AdminCocktails = React.lazy(() => import('./pages/AdminCocktails'))
 const AdminEvents = React.lazy(() => import('./pages/AdminEvents'))
 const AdminEventPreferences = React.lazy(() => import('./pages/AdminEventPreferences'))
+const AdminEventReviews = React.lazy(() => import('./pages/AdminEventReviews'))
 const AdminOrders = React.lazy(() => import('./pages/AdminOrders'))
 
 function LoadingSpinner() {
@@ -132,6 +133,16 @@ function AppRoutes() {
           <RequireAdmin>
             <Suspense fallback={<LoadingSpinner />}>
               <AdminEventPreferences />
+            </Suspense>
+          </RequireAdmin>
+        }
+      />
+      <Route
+        path="/admin/events/:eventId/reviews"
+        element={
+          <RequireAdmin>
+            <Suspense fallback={<LoadingSpinner />}>
+              <AdminEventReviews />
             </Suspense>
           </RequireAdmin>
         }
