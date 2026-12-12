@@ -27,9 +27,11 @@ Deno.serve(guestSubmitHandler({
       action: 'cocktail-tasting',
     },
     // The order's guard trigger accepts it only while the party with this invitation code is open.
+    // The browser picks the order's id and a cancel key, so it can cancel the order later
+    // (cocktail_cancel_order in ../../cocktail_events.sql).
     order: {
       table: 'cocktail_orders',
-      columns: ['event_code', 'recipe_id', 'nickname', 'note'],
+      columns: ['id', 'event_code', 'recipe_id', 'nickname', 'note', 'cancel_key'],
       action: 'cocktail-order',
     },
     // The answer's guard trigger accepts it only while the party with this invitation code is planned.

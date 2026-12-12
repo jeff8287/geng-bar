@@ -39,6 +39,13 @@ create table if not exists public.cocktail_orders (
 
 create index if not exists cocktail_orders_event_idx on public.cocktail_orders (event_code, created_at);
 
+-- A secret the browser makes up when it places an order and keeps to itself. Showing it later proves
+-- the request comes from that browser, which is how a guest who is not signed in cancels their own
+-- order. Orders placed before this column existed have none and cannot be cancelled by guests. Only
+-- hosts can read the column; cocktail_event_orders() leaves it out.
+alter table public.cocktail_orders
+  add column if not exists cancel_key text check (char_length(cancel_key) between 16 and 100);
+
 drop trigger if exists cocktail_orders_touch on public.cocktail_orders;
 create trigger cocktail_orders_touch
   before update on public.cocktail_orders
@@ -140,3 +147,25 @@ $$;
 revoke all on function public.cocktail_event(text), public.cocktail_event_orders(text) from public;
 grant execute on function public.cocktail_event(text), public.cocktail_event_orders(text)
   to anon, authenticated, service_role;
+
+-- Cancels a guest's own order while it still waits for the bartender. The order is the guest's own when
+-- the guest shows the cancel key the order was placed with. Returns false when there is no such waiting
+-- order, for example because the bartender has started making it.
+create or replace function public.cocktail_cancel_order(order_id uuid, order_cancel_key text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.cocktail_orders
+  set status = 'cancelled'
+  where id = order_id
+    and cancel_key = order_cancel_key
+    and status = 'pending';
+  return found;
+end
+$$;
+
+revoke all on function public.cocktail_cancel_order(uuid, text) from public;
+grant execute on function public.cocktail_cancel_order(uuid, text) to anon, authenticated, service_role;

@@ -284,6 +284,11 @@
     "inProgress": "In progress",
     "finished": "Finished",
     "mine": "mine",
+    "cancel": "Cancel",
+    "cancelConfirm": "Cancel your {{name}} order?",
+    "cancelDone": "Your order is cancelled.",
+    "cancelTooLate": "The bartender has already started this order, so it cannot be cancelled.",
+    "cancelError": "Could not cancel the order. Please try again.",
     "status": {
       "pending": "Waiting",
       "making": "Making",

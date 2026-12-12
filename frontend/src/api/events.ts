@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { submitAsGuest } from './submit'
+import { rememberCancelKey } from '../utils/orderCancelKeys'
 import type { BarEvent, HostBarEvent, HostOrder, Order, OrderStatus } from '../types'
 
 // Guests cannot read the party and order tables. They reach their party through database functions
@@ -26,9 +27,29 @@ export interface NewOrder {
   note: string
 }
 
-// Orders a drink at the party. The database takes it only while the party is open.
+// Orders a drink at the party. The database takes it only while the party is open. The browser picks
+// the order's id and a secret cancel key, because the saving function sends neither back.
 export async function createOrder(invitationCode: string, order: NewOrder, turnstileToken: string): Promise<void> {
-  await submitAsGuest('order', { event_code: invitationCode, ...order }, turnstileToken)
+  const id = crypto.randomUUID()
+  const cancelKey = crypto.randomUUID()
+  // Kept before the order is sent, so the guest can cancel it even when the reply gets lost.
+  rememberCancelKey(id, cancelKey)
+  await submitAsGuest('order', { id, event_code: invitationCode, ...order, cancel_key: cancelKey }, turnstileToken)
+}
+
+// Thrown when a guest cancels an order that is not waiting any more: the bartender has started it, or
+// it was cancelled already.
+export class OrderNotWaitingError extends Error {}
+
+// Cancels an order placed in this browser while it still waits for the bartender. The cancel key the
+// order was placed with proves it is the guest's own (supabase/cocktail_events.sql).
+export async function cancelOrder(orderId: string, cancelKey: string): Promise<void> {
+  const { data: cancelled, error } = await supabase.rpc('cocktail_cancel_order', {
+    order_id: orderId,
+    order_cancel_key: cancelKey,
+  })
+  if (error) throw error
+  if (!cancelled) throw new OrderNotWaitingError('The order is not waiting any more')
 }
 
 // The functions below read and write the tables directly, which works only for a signed-in host
@@ -88,7 +109,15 @@ export async function getOpenEventOrders(): Promise<{ event: HostBarEvent; order
   }
 }
 
+// Moves an order the bartender still has to make or is making. An order that is finished stays as it
+// is, so a tap on a card that is out of date cannot bring back an order its guest has just cancelled.
 export async function updateOrderStatus(id: string, status: OrderStatus): Promise<void> {
-  const { error } = await supabase.from('cocktail_orders').update({ status }).eq('id', id).select('id').single()
+  const { error } = await supabase
+    .from('cocktail_orders')
+    .update({ status })
+    .eq('id', id)
+    .in('status', ['pending', 'making'])
+    .select('id')
+    .single()
   if (error) throw error
 }

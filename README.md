@@ -36,7 +36,7 @@
 | `cocktail_settings` | 필터 모드(한 행). `strict`이면 부족(low) 재료가 필요한 칵테일도 품절로 보고, `flexible`이면 만들 수 있다고 봅니다 | `supabase/cocktail_menu.sql` |
 | `cocktail_tastings` | 게스트 리뷰(별점, 단맛·신맛·도수 조정 의견, 코멘트, 시험 레시피 채택 의견). 누구나 읽을 수 있습니다 | `supabase/cocktail_tastings.sql` |
 | `cocktail_admins`, `cocktail_is_admin()`, `cocktail_add_recipe()`, `cocktail_update_recipe()` | 관리자 계정 목록, 관리자 쓰기 정책, 칵테일과 재료를 한 번에 저장하거나 고치는 함수 | `supabase/cocktail_admin.sql` |
-| `cocktail_events`, `cocktail_orders`, `cocktail_event()`, `cocktail_event_orders()` | 파티와 주문. 관리자만 테이블을 읽을 수 있고, 손님은 초대 코드를 넘겨야 하는 두 함수로만 자기 파티와 대기열을 봅니다 | `supabase/cocktail_events.sql` |
+| `cocktail_events`, `cocktail_orders`, `cocktail_event()`, `cocktail_event_orders()`, `cocktail_cancel_order()` | 파티와 주문. 관리자만 테이블을 읽을 수 있고, 손님은 초대 코드를 넘겨야 하는 두 함수로만 자기 파티와 대기열을 봅니다. 손님의 주문 취소는 취소 키를 넘겨야 하는 함수로만 됩니다 | `supabase/cocktail_events.sql` |
 | `cocktail_preferences` | 파티 전 취향 설문 답변. 못 먹는 재료가 들어갈 수 있어 관리자만 읽을 수 있습니다 | `supabase/cocktail_preferences.sql` |
 | `cocktail_menu` (view) | 레시피에 제조 가능 여부와 평균 별점을 붙인 메뉴 | `supabase/cocktail_menu_view.sql` |
 | Edge Function `cocktail-submit` | Cloudflare Turnstile 사람 확인을 통과한 리뷰, 주문, 설문 답변만 저장. 브라우저는 테이블에 직접 쓸 수 없습니다 | `supabase/functions/cocktail-submit/` |
@@ -55,7 +55,8 @@
 3. 관리자가 파티를 Taking orders로 바꾸면 손님의 칵테일 상세 페이지에 주문 버튼이 생깁니다. 주문은 한 번에 한 파티만 받을 수 있습니다.
 4. 주문은 사람 확인을 거쳐 저장되고, 파티가 열려 있지 않거나 재료가 떨어진 칵테일이면 거절됩니다. 한 파티에서 10분에 60건까지 받습니다.
 5. 손님은 주문 현황에서 누가 무엇을 주문했고 어디까지 됐는지 봅니다. 바텐더에게 남긴 메모는 관리자만 봅니다.
-6. 관리자는 Order Queue에서 주문을 대기 → 제조 중 → 완료로 넘기거나 취소합니다.
+6. 손님은 주문 현황에서 자기 주문이 대기 상태인 동안 취소할 수 있습니다. 주문할 때 브라우저가 주문 id와 취소 키(`cocktail_orders.cancel_key`)를 만들어 보내고 기기에 보관하므로, 주문을 넣은 브라우저에서만 취소 버튼이 보입니다. 바텐더가 만들기 시작한 주문은 취소할 수 없습니다.
+7. 관리자는 Order Queue에서 주문을 대기 → 제조 중 → 완료로 넘기거나 취소합니다. 이미 끝났거나 취소된 주문은 상태를 바꿀 수 없습니다.
 
 초대 링크로 들어온 손님이 파티가 주문을 받는 동안 남긴 리뷰에는 그 파티가 함께 기록됩니다(`cocktail_tastings.event_id`). 파티를 닫은 뒤에도 파티 날짜(`held_on`) 다음 날까지 남긴 리뷰는 그 파티에 기록됩니다. 날짜는 손님 기기의 날짜로 판단합니다.
 

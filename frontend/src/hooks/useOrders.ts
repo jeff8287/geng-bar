@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { createOrder, getEventOrders, getOpenEventOrders, updateOrderStatus, type NewOrder } from '../api/events'
+import {
+  cancelOrder, createOrder, getEventOrders, getOpenEventOrders, updateOrderStatus, type NewOrder,
+} from '../api/events'
 import type { OrderStatus } from '../types'
 
 // Queues change while people watch them, so both are read again every few seconds.
@@ -25,6 +27,16 @@ export function useCreateOrder(invitationCode: string) {
   })
 }
 
+// Cancels an order the guest placed in this browser.
+export function useCancelOrder() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ orderId, cancelKey }: { orderId: string; cancelKey: string }) => cancelOrder(orderId, cancelKey),
+    // Also after a failure: the order may have moved on since the queue was read.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['event-orders'] }),
+  })
+}
+
 // The host's queue: the open party and its orders with notes.
 export function useOpenEventOrders() {
   return useQuery({
@@ -38,7 +50,8 @@ export function useUpdateOrderStatus() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, status }: { id: string; status: OrderStatus }) => updateOrderStatus(id, status),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['open-event-orders'] }),
-    onError: () => toast.error('Failed to update the order'),
+    // Also after a failure: the guest may have cancelled the order since the queue was read.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['open-event-orders'] }),
+    onError: () => toast.error('Could not update the order. It may have been cancelled.'),
   })
 }

@@ -284,6 +284,11 @@
     "inProgress": "만드는 중",
     "finished": "끝난 주문",
     "mine": "내 주문",
+    "cancel": "취소",
+    "cancelConfirm": "{{name}} 주문을 취소할까요?",
+    "cancelDone": "주문을 취소했습니다.",
+    "cancelTooLate": "바텐더가 이미 만들기 시작해서 취소할 수 없습니다.",
+    "cancelError": "주문을 취소하지 못했습니다. 다시 시도해주세요.",
     "status": {
       "pending": "대기",
       "making": "제조 중",
