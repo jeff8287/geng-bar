@@ -4,6 +4,8 @@ import { useAuth } from '../../contexts/AuthContext'
 import { useBarEvent } from '../../contexts/EventContext'
 import { useCreateReview } from '../../hooks/useReviews'
 import type { Adjustment, Verdict } from '../../types'
+import { gathersReviews } from '../../utils/eventReviews'
+import { today } from '../../utils/today'
 import { ADJUSTMENT_CHOICES, ADJUSTMENT_FIELDS, type AdjustmentField } from './adjustments'
 import StarRating from './StarRating'
 import ChoiceButtons from '../ui/ChoiceButtons'
@@ -27,7 +29,7 @@ interface ReviewFormProps {
 
 export default function ReviewForm({ cocktailId, isTrial }: ReviewFormProps) {
   const { user } = useAuth()
-  const { event } = useBarEvent()
+  const { invitedEvent } = useBarEvent()
   const { t } = useTranslation()
   const createReview = useCreateReview(cocktailId)
   const [rating, setRating] = useState(0)
@@ -60,8 +62,8 @@ export default function ReviewForm({ cocktailId, isTrial }: ReviewFormProps) {
     try {
       await createReview.mutateAsync({
         review: {
-          // A review left while a party takes orders belongs to that party.
-          event_id: event?.status === 'open' ? event.id : null,
+          // Decided now, because a guest can keep the app open for days after the party.
+          event_id: invitedEvent && gathersReviews(invitedEvent, today()) ? invitedEvent.id : null,
           nickname,
           rating,
           ...adjustments,

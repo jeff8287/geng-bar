@@ -75,8 +75,9 @@ create trigger cocktail_orders_guard
   before insert on public.cocktail_orders
   for each row execute function public.cocktail_orders_guard();
 
--- A tasting left while a party is open belongs to that party. Tastings are public, so they point at
--- the party's id and never at its code.
+-- A tasting that a guest of a party leaves while the party is open, or after it has closed until the
+-- day after the party, belongs to that party. The app decides this when the guest submits. Tastings
+-- are public, so they point at the party's id and never at its code.
 alter table public.cocktail_tastings
   add column if not exists event_id bigint references public.cocktail_events (id) on delete set null;
 

@@ -5,7 +5,7 @@ import EventReviewSummary from '../components/reviews/EventReviewSummary'
 import { useEvents } from '../hooks/useEvents'
 import { useEventReviews } from '../hooks/useReviews'
 
-// The reviews guests left during one party, gathered per cocktail.
+// The reviews guests of one party left during it and after it, gathered per cocktail.
 export default function AdminEventReviews() {
   const { eventId } = useParams<{ eventId: string }>()
   const { data: events = [] } = useEvents()
@@ -26,7 +26,7 @@ export default function AdminEventReviews() {
         {event && !isLoading && reviews.length === 0 && (
           <p className="text-center text-gray-500 text-sm py-8">
             No reviews yet. A review belongs to the event when a guest with its invitation link leaves it while the
-            event is taking orders.
+            event is taking orders, or after it has closed until the day after the event.
           </p>
         )}
         {reviews.length > 0 && <EventReviewSummary reviews={reviews} />}

@@ -10,6 +10,8 @@ interface EventContextValue {
   invitationCode: string | null
   // The party the code belongs to while it is planned or open. Null otherwise.
   event: BarEvent | null
+  // The party the code belongs to, whatever its status. Null without a code or for an unknown code.
+  invitedEvent: BarEvent | null
 }
 
 const EventContext = createContext<EventContextValue | null>(null)
@@ -31,10 +33,11 @@ export function EventProvider({ children }: { children: React.ReactNode }) {
     // The host opens and closes the party while guests have the app open.
     refetchInterval: 30_000,
   })
+  const invitedEvent = data ?? null
   // A closed party is over for guests, the same as having no party.
-  const event = data && data.status !== 'closed' ? data : null
+  const event = invitedEvent && invitedEvent.status !== 'closed' ? invitedEvent : null
 
-  return <EventContext.Provider value={{ invitationCode, event }}>{children}</EventContext.Provider>
+  return <EventContext.Provider value={{ invitationCode, event, invitedEvent }}>{children}</EventContext.Provider>
 }
 
 export function useBarEvent(): EventContextValue {

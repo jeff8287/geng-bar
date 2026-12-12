@@ -20,8 +20,7 @@ export async function getReviews(cocktailId: number): Promise<Review[]> {
   return data
 }
 
-// The reviews guests left during one party, oldest first. A review belongs to a party when the guest
-// left it while the party was taking orders.
+// The reviews of one party, oldest first. Which reviews belong to a party is in utils/eventReviews.ts.
 export async function getEventReviews(eventId: number): Promise<EventReview[]> {
   const { data, error } = await supabase
     .from('cocktail_tastings')
