@@ -87,6 +87,28 @@ export async function updateEventStatus(id: number, status: BarEvent['status']):
   return data
 }
 
+// Changes a party's name and date. The invitation code stays, so links already sent keep working.
+export async function updateEventDetails(
+  id: number,
+  fields: Pick<BarEvent, 'name' | 'held_on'>,
+): Promise<HostBarEvent> {
+  const { data, error } = await supabase
+    .from('cocktail_events')
+    .update(fields)
+    .eq('id', id)
+    .select(HOST_EVENT_COLUMNS)
+    .single()
+  if (error) throw error
+  return data
+}
+
+// Deletes a party. Its orders and preference answers go with it, and its reviews stay on the menu
+// without the party (supabase/cocktail_events.sql).
+export async function deleteEvent(id: number): Promise<void> {
+  const { error } = await supabase.from('cocktail_events').delete().eq('id', id).select('id').single()
+  if (error) throw error
+}
+
 // The party that is taking orders now and its queue with the guests' notes, oldest first. Null when no
 // party is open. The database allows one open party at a time.
 export async function getOpenEventOrders(): Promise<{ event: HostBarEvent; orders: HostOrder[] } | null> {

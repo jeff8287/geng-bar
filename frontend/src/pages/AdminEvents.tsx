@@ -4,7 +4,7 @@ import toast from 'react-hot-toast'
 import { QRCodeSVG } from 'qrcode.react'
 import Header from '../components/layout/Header'
 import MobileNav from '../components/layout/MobileNav'
-import { useCreateEvent, useEvents, useUpdateEventStatus } from '../hooks/useEvents'
+import { useCreateEvent, useDeleteEvent, useEvents, useUpdateEventDetails, useUpdateEventStatus } from '../hooks/useEvents'
 import { today } from '../utils/today'
 import type { BarEvent, HostBarEvent } from '../types'
 
@@ -22,7 +22,11 @@ function invitationLink(event: HostBarEvent): string {
 function EventCard({ event }: { event: HostBarEvent }) {
   const navigate = useNavigate()
   const updateStatus = useUpdateEventStatus()
+  const updateDetails = useUpdateEventDetails()
+  const deleteEvent = useDeleteEvent()
   const [showQr, setShowQr] = useState(false)
+  // The name and date being typed while the host edits them. Null when the host is not editing.
+  const [draft, setDraft] = useState<{ name: string; held_on: string } | null>(null)
   const link = invitationLink(event)
 
   async function copyLink() {
@@ -30,12 +34,83 @@ function EventCard({ event }: { event: HostBarEvent }) {
     toast.success('Invitation link copied')
   }
 
+  function handleSave(e: React.FormEvent) {
+    e.preventDefault()
+    if (!draft) return
+    updateDetails.mutate(
+      { id: event.id, fields: { name: draft.name.trim(), held_on: draft.held_on } },
+      { onSuccess: () => setDraft(null) }
+    )
+  }
+
+  function handleDelete() {
+    const confirmed = window.confirm(
+      'Delete "' + event.name + '"? Its orders and guest preferences are deleted too. ' +
+        'Reviews stay on the menu without the event. The invitation link stops working.'
+    )
+    if (confirmed) deleteEvent.mutate(event.id)
+  }
+
   return (
     <div className="card p-4 space-y-3">
-      <div>
-        <p className="text-white font-medium">{event.name}</p>
-        <p className="text-gray-500 text-xs">{event.held_on}</p>
-      </div>
+      {draft ? (
+        <form onSubmit={handleSave} className="space-y-2">
+          <input
+            type="text"
+            aria-label="Event name"
+            value={draft.name}
+            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+            maxLength={80}
+            className="input-field text-sm"
+            required
+            autoFocus
+          />
+          <input
+            type="date"
+            aria-label="Date"
+            value={draft.held_on}
+            onChange={(e) => setDraft({ ...draft, held_on: e.target.value })}
+            className="input-field text-sm"
+            required
+          />
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setDraft(null)} className="flex-1 btn-ghost border border-bar-border py-2 text-xs">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={updateDetails.isPending || !draft.name.trim()}
+              className="flex-1 btn-gold py-2 text-xs"
+            >
+              {updateDetails.isPending ? 'Saving...' : 'Save'}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-white font-medium">{event.name}</p>
+            <p className="text-gray-500 text-xs">{event.held_on}</p>
+          </div>
+          <div className="flex gap-1 shrink-0">
+            <button
+              onClick={() => setDraft({ name: event.name, held_on: event.held_on })}
+              className="text-gray-500 hover:text-bar-gold transition-colors text-sm p-1"
+              title="Edit"
+            >
+              ✏️
+            </button>
+            <button
+              onClick={handleDelete}
+              disabled={deleteEvent.isPending}
+              className="text-gray-500 hover:text-red-400 transition-colors text-sm p-1"
+              title="Delete"
+            >
+              🗑
+            </button>
+          </div>
+        </div>
+      )}
       <div className="flex gap-2">
         {STATUSES.map((status) => {
           const current = status.value === event.status
