@@ -35,10 +35,12 @@ Deno.serve(guestSubmitHandler({
       action: 'cocktail-order',
     },
     // The answer's guard trigger accepts it only while the party with this invitation code is planned.
+    // An answer sent with the edit key of an earlier answer replaces it (../../cocktail_preferences.sql).
     preference: {
       table: 'cocktail_preferences',
       columns: [
         'event_code', 'nickname', 'level', 'answers', 'wanted_recipes', 'liked_ingredients', 'cannot_have', 'note',
+        'edit_key',
       ],
       action: 'cocktail-preference',
     },

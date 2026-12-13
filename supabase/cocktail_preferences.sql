@@ -48,9 +48,16 @@ create table if not exists public.cocktail_preferences (
 
 create index if not exists cocktail_preferences_event_idx on public.cocktail_preferences (event_code, created_at);
 
+-- A secret the browser makes up for its answer to a party and keeps to itself. A guest who is not
+-- signed in changes their answer by sending a new one with the same key: the guard below then removes
+-- the earlier answer. Answers sent before this column existed have none.
+alter table public.cocktail_preferences
+  add column if not exists edit_key text check (char_length(edit_key) between 16 and 100);
+
 -- Guests answer without signing in. Even after the human check, take an answer only while its party
 -- is still planned, and slow down floods: at most 30 answers per party in any 10 minutes. The
--- cocktail-submit Edge Function passes these messages on to the guest.
+-- cocktail-submit Edge Function passes these messages on to the guest. An answer that comes with the
+-- edit key of an earlier answer for the party replaces that answer.
 create or replace function public.cocktail_preferences_guard() returns trigger
 language plpgsql
 set search_path = ''
@@ -65,6 +72,8 @@ begin
   ) >= 30 then
     raise exception 'too many answers, try again later';
   end if;
+  -- When the new answer is then refused, for example by a check constraint, the earlier one stays.
+  delete from public.cocktail_preferences where event_code = new.event_code and edit_key = new.edit_key;
   new.created_at := now();
   return new;
 end

@@ -48,7 +48,10 @@ function walk(): string[] {
 }
 
 describe('PreferenceForm', () => {
-  beforeEach(() => { sent.length = 0 })
+  beforeEach(() => {
+    sent.length = 0
+    localStorage.clear()
+  })
 
   it('asks each kind of guest its own questions', () => {
     for (const [level, expected] of [
@@ -111,6 +114,39 @@ describe('PreferenceForm', () => {
     expect(screen.getByText('Light · Fizzy · Refreshing')).toBeTruthy()
     expect(screen.queryByText('GIMLET')).toBeNull()
     expect(screen.getByText(/do not take what you cannot have into account/)).toBeTruthy()
+  })
+
+  it('lets a guest change the answer this browser sent earlier, starting from that answer', async () => {
+    const earlier = {
+      nickname: 'tester',
+      level: 'beginner',
+      answers: { usual: ['beer'], fizz: ['sparkling'], strength: [], tastes: [], avoid: [] },
+      wanted_recipes: [51],
+      liked_ingredients: [],
+      cannot_have: 'nuts',
+      note: '',
+    }
+    localStorage.setItem('preference-answers', JSON.stringify({ code: { editKey: 'edit-key-of-this-browser', sent: earlier } }))
+    render(<MemoryRouter><PreferenceForm invitationCode="code" /></MemoryRouter>)
+
+    // The guest comes back to what was suggested for the earlier answer.
+    expect(screen.getByText('GIN & TONIC')).toBeTruthy()
+    fireEvent.click(screen.getByText('Change my answer'))
+
+    expect(title()).toBe('What do you usually drink?')
+    expect(screen.getByText('Beer')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByText('Wine'))
+    // Through the other questions to the closing screen, leaving the earlier picks as they are.
+    walk()
+    expect(screen.getByPlaceholderText('e.g. nuts, milk')).toHaveValue('nuts')
+    fireEvent.click(screen.getByText('Send'))
+
+    await waitFor(() => expect(sent.length).toBe(1))
+    expect(sent[0]).toEqual({
+      turnstileToken: 'token',
+      preference: { ...earlier, answers: { ...earlier.answers, usual: ['beer', 'wine'] } },
+    })
+    expect(screen.getByText('Change my answer')).toBeTruthy()
   })
 })
 

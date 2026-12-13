@@ -262,6 +262,8 @@
     "submit": "Send",
     "sending": "Sending...",
     "sent": "Thank you! The host will plan with this.",
+    "edit": "Change my answer",
+    "editHint": "You can change your answer until the party starts.",
     "backToMenu": "See the menu",
     "noEvent": "No event is asking for preferences right now.",
     "humanCheck": "Please finish the human check before sending.",
