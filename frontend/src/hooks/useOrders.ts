@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import {
-  cancelOrder, createOrder, getEventOrders, getOpenEventOrders, updateOrderStatus, type NewOrder,
+  cancelOrder, createOrder, getEventOrders, getHostEventOrders, getOpenEventOrders, updateOrderStatus, type NewOrder,
 } from '../api/events'
 import type { OrderStatus } from '../types'
 
@@ -43,6 +43,15 @@ export function useOpenEventOrders() {
     queryKey: ['open-event-orders'],
     queryFn: getOpenEventOrders,
     refetchInterval: QUEUE_REFETCH_INTERVAL,
+  })
+}
+
+// Every order of one of the host's parties. Pass undefined until the party's code is known.
+export function useHostEventOrders(eventCode: string | undefined) {
+  return useQuery({
+    queryKey: ['host-event-orders', eventCode],
+    queryFn: () => getHostEventOrders(eventCode!),
+    enabled: !!eventCode,
   })
 }
 

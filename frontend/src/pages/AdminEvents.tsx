@@ -160,6 +160,12 @@ function EventCard({ event }: { event: HostBarEvent }) {
         >
           Reviews →
         </button>
+        <button
+          onClick={() => navigate('/admin/events/' + event.id + '/summary')}
+          className="flex-1 btn-ghost border border-bar-border py-2 text-xs"
+        >
+          Summary →
+        </button>
       </div>
     </div>
   )

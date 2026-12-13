@@ -109,26 +109,28 @@ export async function deleteEvent(id: number): Promise<void> {
   if (error) throw error
 }
 
+// Every order of a party with the guests' notes, oldest first.
+export async function getHostEventOrders(eventCode: string): Promise<HostOrder[]> {
+  const { data, error } = await supabase
+    .from('cocktail_orders')
+    .select('id, recipe_id, nickname, note, status, created_at, recipe:cocktail_recipes(name)')
+    .eq('event_code', eventCode)
+    .order('created_at')
+  if (error) throw error
+  return data.map(({ recipe, ...order }) => ({
+    ...order,
+    // Each order points at one recipe, which Supabase returns as a nested object.
+    recipe_name: (recipe as unknown as { name: string }).name,
+  }))
+}
+
 // The party that is taking orders now and its queue with the guests' notes, oldest first. Null when no
 // party is open. The database allows one open party at a time.
 export async function getOpenEventOrders(): Promise<{ event: HostBarEvent; orders: HostOrder[] } | null> {
   const openEvent = await supabase.from('cocktail_events').select(HOST_EVENT_COLUMNS).eq('status', 'open').maybeSingle()
   if (openEvent.error) throw openEvent.error
   if (!openEvent.data) return null
-  const orders = await supabase
-    .from('cocktail_orders')
-    .select('id, recipe_id, nickname, note, status, created_at, recipe:cocktail_recipes(name)')
-    .eq('event_code', openEvent.data.code)
-    .order('created_at')
-  if (orders.error) throw orders.error
-  return {
-    event: openEvent.data,
-    orders: orders.data.map(({ recipe, ...order }) => ({
-      ...order,
-      // Each order points at one recipe, which Supabase returns as a nested object.
-      recipe_name: (recipe as unknown as { name: string }).name,
-    })),
-  }
+  return { event: openEvent.data, orders: await getHostEventOrders(openEvent.data.code) }
 }
 
 // Moves an order the bartender still has to make or is making. An order that is finished stays as it
