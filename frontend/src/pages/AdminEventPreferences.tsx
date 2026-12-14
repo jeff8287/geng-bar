@@ -79,7 +79,7 @@ export default function AdminEventPreferences() {
   ).slice(0, 10)
   const wantedCocktails = countPickedItems(guests.flatMap((guest) => guest.wanted_recipes), cocktails)
   const likedIngredients = countPickedItems(guests.flatMap((guest) => guest.liked_ingredients), ingredients)
-  const guestsWithLimits = guests.filter((guest) => guest.cannot_have)
+  const guestsWithLimits = guests.filter((guest) => guest.cannot_have_ingredients.length > 0 || guest.cannot_have)
   const cocktailNames = new Map(cocktails.map((cocktail) => [cocktail.id, cocktail.name]))
   const ingredientNames = new Map(ingredients.map((ingredient) => [ingredient.id, ingredient.name]))
 
@@ -89,6 +89,9 @@ export default function AdminEventPreferences() {
   const levelLabel = (level: string) => t('preference.levels.' + level + '.title')
   const pickedNames = (ids: number[], names: Map<number, string>) =>
     ids.flatMap((id) => names.get(id) ?? []).join(', ')
+  // The ingredients a guest picked as what they cannot have, then what they wrote.
+  const cannotHaveOf = (guest: Preference) =>
+    [pickedNames(guest.cannot_have_ingredients, ingredientNames), guest.cannot_have].filter(Boolean).join(', ')
 
   return (
     <div className="min-h-screen bg-bar-bg flex flex-col">
@@ -117,7 +120,7 @@ export default function AdminEventPreferences() {
                 <ul className="space-y-1">
                   {guestsWithLimits.map((guest) => (
                     <li key={guest.id} className="text-sm text-white">
-                      <span className="text-gray-400">{guest.nickname}:</span> {guest.cannot_have}
+                      <span className="text-gray-400">{guest.nickname}:</span> {cannotHaveOf(guest)}
                     </li>
                   ))}
                 </ul>
@@ -217,7 +220,7 @@ export default function AdminEventPreferences() {
                         {pickedNames(guest.liked_ingredients, ingredientNames)}
                       </p>
                     )}
-                    {guest.cannot_have && <p className="text-amber-400">Cannot have: {guest.cannot_have}</p>}
+                    {guestsWithLimits.includes(guest) && <p className="text-amber-400">Cannot have: {cannotHaveOf(guest)}</p>}
                     {guest.note && <p className="text-bar-gold">“{guest.note}”</p>}
                     {suggestionsByGuest.get(guest.id)!.length > 0 && (
                       <div className="pt-2">

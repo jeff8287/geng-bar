@@ -40,7 +40,7 @@ Deno.serve(guestSubmitHandler({
       table: 'cocktail_preferences',
       columns: [
         'event_code', 'nickname', 'level', 'answers', 'wanted_recipes', 'liked_ingredients', 'cannot_have', 'note',
-        'edit_key',
+        'edit_key', 'cannot_have_ingredients',
       ],
       action: 'cocktail-preference',
     },

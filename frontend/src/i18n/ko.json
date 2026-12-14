@@ -256,6 +256,8 @@
     "pickedAll": "10개를 모두 골랐습니다",
     "remove": "{{name}} 빼기",
     "cannotHaveLabel": "못 먹는 재료 (선택)",
+    "cannotHaveHint": "이름으로 고르면 그 재료가 들어간 칵테일은 추천에서 빠져요.",
+    "cannotHaveOtherLabel": "그 밖에 못 먹는 것 (선택)",
     "cannotHavePlaceholder": "예: 견과류, 우유",
     "noteLabel": "바텐더에게 한마디 (선택)",
     "notePlaceholder": "예: 스모키한 걸 좋아해요, 단 건 잘 못 마셔요",
@@ -275,7 +277,7 @@
       "title": "이런 칵테일이 어울릴 것 같아요",
       "withIngredient": "{{name}} 사용",
       "similarTo": "{{name}} 스타일",
-      "cannotHaveNote": "못 먹는 재료는 이 추천에 반영되지 않았어요. 주문할 때 바텐더에게 한 번 더 알려주세요."
+      "cannotHaveNote": "직접 적은 못 먹는 것은 이 추천에 반영되지 않았어요. 주문할 때 바텐더에게 한 번 더 알려주세요."
     }
   },
   "orders": {

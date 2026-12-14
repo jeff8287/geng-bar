@@ -101,19 +101,20 @@ describe('PreferenceForm', () => {
         answers: { usual: ['beer', 'wine'], fizz: ['sparkling', 'still'], strength: ['light'], tastes: [], avoid: [] },
         wanted_recipes: [51],
         liked_ingredients: [],
+        cannot_have_ingredients: [],
         cannot_have: 'nuts',
         note: '',
       },
     })
     expect(screen.getByText('Thank you! The host will plan with this.')).toBeTruthy()
     // A beer drinker who likes light drinks is offered the light, fizzy cocktail, with the reasons, and
-    // is told that what they cannot have was not taken into account. The cocktail they picked is not
-    // offered again.
+    // is told that what they wrote they cannot have was not taken into account. The cocktail they
+    // picked is not offered again.
     expect(screen.getByText('These might suit you')).toBeTruthy()
     expect(screen.getByText('GIN & TONIC')).toBeTruthy()
     expect(screen.getByText('Light · Fizzy · Refreshing')).toBeTruthy()
     expect(screen.queryByText('GIMLET')).toBeNull()
-    expect(screen.getByText(/do not take what you cannot have into account/)).toBeTruthy()
+    expect(screen.getByText(/do not take what you wrote you cannot have into account/)).toBeTruthy()
   })
 
   it('lets a guest change the answer this browser sent earlier, starting from that answer', async () => {
@@ -126,6 +127,7 @@ describe('PreferenceForm', () => {
       cannot_have: 'nuts',
       note: '',
     }
+    // Kept before the form asked for ingredients the guest cannot have.
     localStorage.setItem('preference-answers', JSON.stringify({ code: { editKey: 'edit-key-of-this-browser', sent: earlier } }))
     render(<MemoryRouter><PreferenceForm invitationCode="code" /></MemoryRouter>)
 
@@ -139,14 +141,26 @@ describe('PreferenceForm', () => {
     // Through the other questions to the closing screen, leaving the earlier picks as they are.
     walk()
     expect(screen.getByPlaceholderText('e.g. nuts, milk')).toHaveValue('nuts')
+    // The guest now picks Tonic Water as something they cannot have. Only ingredients the recipes use
+    // are offered, so the bottle of Laphroaig 10 is not.
+    fireEvent.change(screen.getByPlaceholderText('Search ingredient names'), { target: { value: 'laph' } })
+    expect(screen.queryByText('Laphroaig 10')).toBeNull()
+    fireEvent.change(screen.getByPlaceholderText('Search ingredient names'), { target: { value: 'ton' } })
+    fireEvent.click(screen.getByText('Tonic Water'))
     fireEvent.click(screen.getByText('Send'))
 
     await waitFor(() => expect(sent.length).toBe(1))
     expect(sent[0]).toEqual({
       turnstileToken: 'token',
-      preference: { ...earlier, answers: { ...earlier.answers, usual: ['beer', 'wine'] } },
+      preference: {
+        ...earlier,
+        answers: { ...earlier.answers, usual: ['beer', 'wine'] },
+        cannot_have_ingredients: [9],
+      },
     })
     expect(screen.getByText('Change my answer')).toBeTruthy()
+    // The gin and tonic is no longer suggested.
+    expect(screen.queryByText('GIN & TONIC')).toBeNull()
   })
 })
 

@@ -7,8 +7,9 @@ interface KeptAnswer {
   // The secret the answer is sent with. An answer sent later with the same key replaces the earlier
   // one (supabase/cocktail_preferences.sql), which is how a guest who is not signed in changes it.
   editKey: string
-  // The answer as it was last sent. Missing until one was sent.
-  sent?: NewPreference
+  // The answer as it was last sent. Missing until one was sent. An answer kept before the form asked
+  // for ingredients the guest cannot have has no cannot_have_ingredients.
+  sent?: Omit<NewPreference, 'cannot_have_ingredients'> & { cannot_have_ingredients?: number[] }
 }
 
 // The kept answers by the party's invitation code.
@@ -40,5 +41,6 @@ export function rememberSentPreference(invitationCode: string, preference: NewPr
 
 // The answer this browser last sent for the party, or undefined when it sent none.
 export function sentPreferenceFor(invitationCode: string): NewPreference | undefined {
-  return readKeptAnswers()[invitationCode]?.sent
+  const sent = readKeptAnswers()[invitationCode]?.sent
+  return sent && { ...sent, cannot_have_ingredients: sent.cannot_have_ingredients ?? [] }
 }

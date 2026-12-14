@@ -64,6 +64,9 @@ export default function PreferenceForm({ invitationCode }: PreferenceFormProps) 
   const [answers, setAnswers] = useState<Partial<Record<QuestionId, string[]>>>(sentPreference?.answers ?? {})
   const [wantedRecipes, setWantedRecipes] = useState<number[]>(sentPreference?.wanted_recipes ?? [])
   const [likedIngredients, setLikedIngredients] = useState<number[]>(sentPreference?.liked_ingredients ?? [])
+  const [cannotHaveIngredients, setCannotHaveIngredients] = useState<number[]>(
+    sentPreference?.cannot_have_ingredients ?? []
+  )
   const [cannotHave, setCannotHave] = useState(sentPreference?.cannot_have ?? '')
   const [note, setNote] = useState(sentPreference?.note ?? '')
   const [turnstileToken, setTurnstileToken] = useState('')
@@ -72,6 +75,10 @@ export default function PreferenceForm({ invitationCode }: PreferenceFormProps) 
   const [error, setError] = useState('')
 
   const nickname = user?.nickname ?? user?.username ?? 'Guest'
+  // A guest picks what they cannot have from the ingredients the recipes use. A bottle on the shelf that
+  // no recipe names, such as one brand of gin, would leave every cocktail in the suggestions.
+  const recipeIngredientIds = new Set(cocktailFacts.flatMap((facts) => facts.ingredientIds))
+  const recipeIngredients = ingredients.filter((ingredient) => recipeIngredientIds.has(ingredient.id))
 
   function startEditing() {
     setStepIndex(0)
@@ -158,6 +165,7 @@ export default function PreferenceForm({ invitationCode }: PreferenceFormProps) 
       answers: Object.fromEntries(QUESTION_IDS.filter(asked).map((id) => [id, answers[id] ?? []])),
       wanted_recipes: wantedRecipes,
       liked_ingredients: asked('ingredients') ? likedIngredients : [],
+      cannot_have_ingredients: cannotHaveIngredients,
       cannot_have: cannotHave.trim(),
       note: note.trim(),
     }
@@ -196,7 +204,19 @@ export default function PreferenceForm({ invitationCode }: PreferenceFormProps) 
       <form onSubmit={handleSubmit} className="card p-4 space-y-4">
         {header}
         <div>
-          <label className="block text-sm text-gray-400 mb-2">{t('preference.cannotHaveLabel')}</label>
+          <p className="text-sm text-gray-400">{t('preference.cannotHaveLabel')}</p>
+          <p className="text-gray-500 text-xs mb-2">{t('preference.cannotHaveHint')}</p>
+          <NamePicker
+            items={recipeIngredients}
+            chosenIds={cannotHaveIngredients}
+            onChange={setCannotHaveIngredients}
+            max={MAX_PICKED_NAMES}
+            searchPlaceholder={t('preference.steps.ingredients.search')}
+            fullMessage={t('preference.pickedAll')}
+          />
+        </div>
+        <div>
+          <label className="block text-sm text-gray-400 mb-2">{t('preference.cannotHaveOtherLabel')}</label>
           <input
             type="text"
             value={cannotHave}

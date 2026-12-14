@@ -39,7 +39,7 @@ create table if not exists public.cocktail_preferences (
   wanted_recipes bigint[] not null default '{}' check (cardinality(wanted_recipes) <= 10),
   -- Ids of up to ten of the bar's ingredients (cocktail_ingredients) the guest likes.
   liked_ingredients bigint[] not null default '{}' check (cardinality(liked_ingredients) <= 10),
-  -- Ingredients the guest cannot have, such as allergies.
+  -- What else the guest cannot have, such as allergies, in the guest's words.
   cannot_have text not null default '' check (char_length(cannot_have) <= 200),
   -- Anything else the guest wants the bartender to know.
   note text not null default '' check (char_length(note) <= 300),
@@ -53,6 +53,13 @@ create index if not exists cocktail_preferences_event_idx on public.cocktail_pre
 -- the earlier answer. Answers sent before this column existed have none.
 alter table public.cocktail_preferences
   add column if not exists edit_key text check (char_length(edit_key) between 16 and 100);
+
+-- Ids of up to ten of the bar's ingredients (cocktail_ingredients) the guest cannot have, picked by
+-- name. Cocktails with any of them are left out of the guest's suggestions. What the guest cannot have
+-- and could not pick by name goes into cannot_have as text.
+alter table public.cocktail_preferences
+  add column if not exists cannot_have_ingredients bigint[] not null default '{}'
+    check (cardinality(cannot_have_ingredients) <= 10);
 
 -- Guests answer without signing in. Even after the human check, take an answer only while its party
 -- is still planned, and slow down floods: at most 30 answers per party in any 10 minutes. The

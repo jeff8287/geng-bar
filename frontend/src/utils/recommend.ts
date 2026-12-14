@@ -2,7 +2,10 @@ import type { CocktailListItem, Preference } from '../types'
 import type { CocktailFacts } from './cocktailFacts'
 
 // The parts of a guest's answer the recommender reads.
-export type GuestTaste = Pick<Preference, 'level' | 'answers' | 'wanted_recipes' | 'liked_ingredients'>
+export type GuestTaste = Pick<
+  Preference,
+  'level' | 'answers' | 'wanted_recipes' | 'liked_ingredients' | 'cannot_have_ingredients'
+>
 
 // One cocktail suggested for a guest, with why.
 export interface Recommendation {
@@ -144,21 +147,24 @@ function pickVaried(fits: Fit[], limit: number): Recommendation[] {
 
 // Suggests cocktails for one guest from their preference answer, best fit first.
 // - A cocktail with anything the guest avoids is never suggested.
+// - Nor is a cocktail with an ingredient the guest cannot have, garnishes included.
 // - Cocktails the guest picked themselves are left out: the guest already asked for those.
 // - Of cocktails that are nearly the same drink, only the best fit is suggested.
 // - A guest who picked "no alcohol" as the only strength gets no suggestions, because every cocktail
 //   on the menu has alcohol.
-// The free-text "cannot have" field is not read. The host checks it against the suggestions.
+// What the guest wrote they cannot have is not read. The host checks it against the suggestions.
 export function recommendCocktails(menu: CocktailFacts[], guest: GuestTaste, limit = 5): Recommendation[] {
   const strengthPicks = guest.answers.strength ?? []
   if (strengthPicks.length === 1 && strengthPicks[0] === 'none') return []
 
   const avoidedTags = (guest.answers.avoid ?? []).map((choice) => 'avoid:' + choice)
+  const cannotHave = (facts: CocktailFacts) =>
+    facts.ingredientIds.some((id) => guest.cannot_have_ingredients.includes(id))
   const liked = likedTags(guest)
   const picked = menu.filter((facts) => guest.wanted_recipes.includes(facts.cocktail.id))
 
   const fits = menu
-    .filter((facts) => !picked.includes(facts) && !avoidedTags.some((tag) => facts.tags.has(tag)))
+    .filter((facts) => !picked.includes(facts) && !avoidedTags.some((tag) => facts.tags.has(tag)) && !cannotHave(facts))
     .map((facts) => ({ facts, recommendation: recommendationFor(facts, guest, liked, picked) }))
     .filter(({ recommendation }) => recommendation.score > 0)
     .sort(

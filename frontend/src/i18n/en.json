@@ -255,7 +255,9 @@
     },
     "pickedAll": "You picked all 10",
     "remove": "Remove {{name}}",
-    "cannotHaveLabel": "Things you cannot have (optional)",
+    "cannotHaveLabel": "Ingredients you cannot have (optional)",
+    "cannotHaveHint": "Pick them by name, and cocktails with them are left out of your suggestions.",
+    "cannotHaveOtherLabel": "Anything else you cannot have (optional)",
     "cannotHavePlaceholder": "e.g. nuts, milk",
     "noteLabel": "A word to the bartender (optional)",
     "notePlaceholder": "e.g. I love smoky drinks, I can't take sweet ones",
@@ -275,7 +277,7 @@
       "title": "These might suit you",
       "withIngredient": "With {{name}}",
       "similarTo": "Like {{name}}",
-      "cannotHaveNote": "These suggestions do not take what you cannot have into account. Please tell the bartender again when you order."
+      "cannotHaveNote": "These suggestions do not take what you wrote you cannot have into account. Please tell the bartender again when you order."
     }
   },
   "orders": {

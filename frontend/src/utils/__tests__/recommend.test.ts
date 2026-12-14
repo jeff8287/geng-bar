@@ -37,7 +37,7 @@ const cocktailId = (name: string) => cocktails.find((cocktail) => cocktail.name 
 const menu = describeCocktails(cocktails, ingredients, recipeIngredients)
 const tagsOf = (name: string) => [...menu.find((facts) => facts.cocktail.name === name)!.tags]
 const guest = (taste: Partial<GuestTaste>): GuestTaste => ({
-  level: 'regular', answers: {}, wanted_recipes: [], liked_ingredients: [], ...taste,
+  level: 'regular', answers: {}, wanted_recipes: [], liked_ingredients: [], cannot_have_ingredients: [], ...taste,
 })
 const suggested = (taste: Partial<GuestTaste>) => recommendCocktails(menu, guest(taste)).map((r) => r.cocktail.name)
 
@@ -96,6 +96,13 @@ describe('recommendCocktails', () => {
   it('never suggests what the guest avoids, and leaves out what the guest picked', () => {
     expect(suggested({ answers: { bases: ['gin'], avoid: ['bitter'] } })).toEqual(['GIMLET', 'GIN & TONIC'])
     expect(suggested({ answers: { bases: ['gin'] }, wanted_recipes: [cocktailId('GIMLET')] })).not.toContain('GIMLET')
+  })
+
+  it('never suggests a cocktail with an ingredient the guest cannot have', () => {
+    expect(suggested({ answers: { bases: ['gin'] }, cannot_have_ingredients: [ingredientId('Lime Juice')] }))
+      .not.toContain('GIMLET')
+    expect(suggested({ answers: { bases: ['vodka'] }, cannot_have_ingredients: [ingredientId('Cream')] }))
+      .toEqual(['MOSCOW MULE'])
   })
 
   it('suggests nothing to a guest who wants no alcohol, or who said nothing', () => {

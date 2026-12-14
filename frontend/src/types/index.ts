@@ -146,7 +146,9 @@ export interface Preference {
   wanted_recipes: number[]
   // Ids of the bar's ingredients the guest likes
   liked_ingredients: number[]
-  // Ingredients the guest cannot have, such as allergies
+  // Ids of the bar's ingredients the guest cannot have, such as allergies
+  cannot_have_ingredients: number[]
+  // Anything else the guest cannot have, in the guest's words
   cannot_have: string
   // Anything else the guest wants the bartender to know
   note: string

@@ -24,7 +24,9 @@ export async function createPreference(
 export async function getPreferences(eventCode: string): Promise<Preference[]> {
   const { data, error } = await supabase
     .from('cocktail_preferences')
-    .select('id, nickname, level, answers, wanted_recipes, liked_ingredients, cannot_have, note, created_at')
+    .select(
+      'id, nickname, level, answers, wanted_recipes, liked_ingredients, cannot_have_ingredients, cannot_have, note, created_at'
+    )
     .eq('event_code', eventCode)
     .order('created_at')
   if (error) throw error
