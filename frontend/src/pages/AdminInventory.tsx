@@ -5,7 +5,9 @@ import MobileNav from '../components/layout/MobileNav'
 import InventoryTable from '../components/admin/InventoryTable'
 import Modal from '../components/ui/Modal'
 import Button from '../components/ui/Button'
-import { useIngredients, useCreateIngredient, useUpdateIngredient } from '../hooks/useIngredients'
+import { useCocktailFacts } from '../hooks/useCocktailFacts'
+import { useIngredients, useCreateIngredient, useUpdateIngredient, useDeleteIngredient } from '../hooks/useIngredients'
+import type { Ingredient } from '../types'
 
 interface CreateIngredientPayload {
   name: string
@@ -15,6 +17,9 @@ interface CreateIngredientPayload {
 }
 
 const CATEGORIES = ['all', 'Spirits', 'Liqueurs', 'Juices', 'Bitters', 'Herbs', 'Fruits', 'Syrups', 'Other']
+
+// How many cocktails the message about an ingredient that recipes use names.
+const MAX_NAMED_COCKTAILS = 10
 
 const EMPTY_FORM: CreateIngredientPayload = {
   name: '',
@@ -27,6 +32,8 @@ export default function AdminInventory() {
   const { data: ingredients = [], isLoading: loading, dataUpdatedAt } = useIngredients({ refetchInterval: 30_000 })
   const createMutation = useCreateIngredient()
   const updateMutation = useUpdateIngredient()
+  const deleteMutation = useDeleteIngredient()
+  const cocktailFacts = useCocktailFacts()
   const [filterCategory, setFilterCategory] = useState('all')
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
@@ -57,6 +64,24 @@ export default function AdminInventory() {
     } catch {
       setError('Could not save ingredient.')
     }
+  }
+
+  // An ingredient that a recipe uses cannot be deleted (supabase/cocktail_menu.sql). The host is told
+  // which cocktails use it, to take it out of their recipes first.
+  function handleDelete(ingredient: Ingredient) {
+    const usedIn = cocktailFacts
+      .filter((facts) => facts.ingredientIds.includes(ingredient.id))
+      .map((facts) => facts.cocktail.name)
+    if (usedIn.length > 0) {
+      const named = usedIn.slice(0, MAX_NAMED_COCKTAILS).join(', ')
+      const more = usedIn.length > MAX_NAMED_COCKTAILS ? ' and ' + (usedIn.length - MAX_NAMED_COCKTAILS) + ' more' : ''
+      window.alert(
+        '"' + ingredient.name + '" cannot be deleted while recipes use it: ' + named + more + '. ' +
+          'Take it out of those cocktails in Cocktails first.'
+      )
+      return
+    }
+    if (window.confirm('Delete "' + ingredient.name + '"? No recipe uses it.')) deleteMutation.mutate(ingredient)
   }
 
   const displayed = ingredients.filter((i) => {
@@ -127,6 +152,7 @@ export default function AdminInventory() {
             ) : (
               <InventoryTable
                 ingredients={displayed}
+                onDelete={handleDelete}
               />
             )}
           </div>

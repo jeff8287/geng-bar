@@ -4,7 +4,13 @@ import {
   getIngredients,
   createIngredient,
   updateIngredient,
+  deleteIngredient,
 } from '../api/ingredients'
+import type { Ingredient } from '../types'
+
+// Postgres reports a row that other rows still point at with this code. For an ingredient, the other rows
+// are the lines of the recipes that use it.
+const FOREIGN_KEY_VIOLATION = '23503'
 
 export function useIngredients(options?: { refetchInterval?: number; enabled?: boolean }) {
   return useQuery({
@@ -55,5 +61,26 @@ export function useUpdateIngredientStatus() {
       queryClient.invalidateQueries({ queryKey: ['menu'] })
     },
     onError: () => toast.error('Failed to update status'),
+  })
+}
+
+// Deletes an ingredient that no recipe uses.
+export function useDeleteIngredient() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (ingredient: Ingredient) => deleteIngredient(ingredient.id),
+    onSuccess: (_deleted, ingredient) => {
+      queryClient.invalidateQueries({ queryKey: ['ingredients'] })
+      toast.success('Deleted ' + ingredient.name)
+    },
+    onError: (error: { code?: string }, ingredient) => {
+      // A recipe may have taken the ingredient since the screen read the recipes.
+      queryClient.invalidateQueries({ queryKey: ['recipe-ingredients'] })
+      toast.error(
+        error.code === FOREIGN_KEY_VIOLATION
+          ? ingredient.name + ' is in a recipe, so it was not deleted.'
+          : 'Failed to delete ingredient'
+      )
+    },
   })
 }

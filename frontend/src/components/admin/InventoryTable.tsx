@@ -16,9 +16,11 @@ const STATUS_CYCLE: Record<string, 'in_stock' | 'low' | 'out_of_stock'> = {
 interface InventoryTableProps {
   ingredients: Ingredient[]
   filterCategory?: string
+  // Called when the host asks to delete an ingredient. Without it the table has no delete buttons.
+  onDelete?: (ingredient: Ingredient) => void
 }
 
-export default function InventoryTable({ ingredients, filterCategory }: InventoryTableProps) {
+export default function InventoryTable({ ingredients, filterCategory, onDelete }: InventoryTableProps) {
   const statusMutation = useUpdateIngredientStatus()
 
   const filtered = filterCategory && filterCategory !== 'all'
@@ -47,6 +49,11 @@ export default function InventoryTable({ ingredients, filterCategory }: Inventor
             <th className="py-2 px-3 text-gray-400 font-medium hidden sm:table-cell">Category</th>
             <th className="py-2 px-3 text-gray-400 font-medium hidden md:table-cell">Subcategory</th>
             <th className="py-2 px-3 text-gray-400 font-medium">Status</th>
+            {onDelete && (
+              <th className="py-2 px-3">
+                <span className="sr-only">Delete</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody className="divide-y divide-bar-border">
@@ -74,6 +81,18 @@ export default function InventoryTable({ ingredients, filterCategory }: Inventor
                     {isUpdating ? '...' : config.label}
                   </button>
                 </td>
+                {onDelete && (
+                  <td className="py-3 px-3 text-right">
+                    <button
+                      onClick={() => onDelete(ingredient)}
+                      className="text-gray-500 hover:text-red-400 transition-colors text-sm p-1"
+                      aria-label={'Delete ' + ingredient.name}
+                      title="Delete"
+                    >
+                      🗑
+                    </button>
+                  </td>
+                )}
               </tr>
             )
           })}

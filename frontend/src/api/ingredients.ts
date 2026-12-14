@@ -25,3 +25,9 @@ export async function updateIngredient(id: number, fields: Partial<IngredientFie
   if (error) throw error
   return data
 }
+
+// Deletes an ingredient. The database refuses while a recipe uses it (supabase/cocktail_menu.sql).
+export async function deleteIngredient(id: number): Promise<void> {
+  const { error } = await supabase.from('cocktail_ingredients').delete().eq('id', id).select().single()
+  if (error) throw error
+}

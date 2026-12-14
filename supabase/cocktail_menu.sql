@@ -41,7 +41,7 @@ create table if not exists public.cocktail_recipes (
 
 create table if not exists public.cocktail_recipe_ingredients (
   recipe_id bigint not null references public.cocktail_recipes (id) on delete cascade,
-  ingredient_id bigint not null references public.cocktail_ingredients (id) on delete cascade,
+  ingredient_id bigint not null references public.cocktail_ingredients (id) on delete restrict,
   amount text,
   unit text,
   is_optional boolean not null default false,
@@ -50,6 +50,13 @@ create table if not exists public.cocktail_recipe_ingredients (
 
 create index if not exists cocktail_recipe_ingredients_ingredient_idx
   on public.cocktail_recipe_ingredients (ingredient_id);
+
+-- An ingredient that a recipe uses cannot be deleted. The host takes it out of those recipes first, so no
+-- recipe loses an ingredient unnoticed. The link used to go away with the ingredient, so it is replaced.
+alter table public.cocktail_recipe_ingredients
+  drop constraint if exists cocktail_recipe_ingredients_ingredient_id_fkey,
+  add constraint cocktail_recipe_ingredients_ingredient_id_fkey
+    foreign key (ingredient_id) references public.cocktail_ingredients (id) on delete restrict;
 
 -- How the menu decides what the bar can make. The table holds one row.
 create table if not exists public.cocktail_settings (
