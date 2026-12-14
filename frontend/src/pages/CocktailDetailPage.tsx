@@ -213,7 +213,7 @@ export default function CocktailDetailPage() {
               <h2 className="text-bar-gold font-semibold text-sm uppercase tracking-wider mb-3">Reviews</h2>
               <ReviewForm cocktailId={cocktail.id} isTrial={cocktail.is_trial ?? false} />
               <div className="mt-4">
-                <ReviewList reviews={reviews} />
+                <ReviewList reviews={reviews} cocktail={{ id: cocktail.id, isTrial: cocktail.is_trial ?? false }} />
               </div>
             </section>
           </div>

@@ -87,6 +87,8 @@ create trigger cocktail_orders_guard
 -- are public, so they point at the party's id and never at its code.
 alter table public.cocktail_tastings
   add column if not exists event_id bigint references public.cocktail_events (id) on delete set null;
+-- Anyone can read it, like the other columns of a tasting but its edit key (cocktail_tastings.sql).
+grant select (event_id) on public.cocktail_tastings to anon, authenticated;
 
 -- Browsers cannot read either table, except hosts. Hosts create parties, change their status, and move
 -- orders through the queue. New orders arrive only through the cocktail-submit Edge Function.

@@ -9,7 +9,7 @@
 
 - **칵테일 메뉴** — 카테고리별 브라우징, 검색, 재료 기반 가용성 필터링
 - **칵테일 상세** — 레시피, 재료, 난이도, 글래스 타입, 가니쉬, 맛 프로필
-- **리뷰 시스템** — 게스트가 칵테일에 별점과 코멘트를 남길 수 있음
+- **리뷰 시스템** — 게스트가 칵테일에 별점과 코멘트를 남기고, 남긴 브라우저에서 고치거나 지울 수 있음
 - **이벤트와 주문** — 파티마다 초대 링크를 만들고, 손님이 주문하면 바텐더 대기열에 쌓임
 - **취향 설문** — 파티 전에 초대받은 손님이 좋아하는 맛, 마시고 싶은 칵테일, 못 먹는 재료를 알려 줌
 - **재고 관리** — 재료별 상태 관리 (in_stock / low / out_of_stock)
@@ -31,7 +31,7 @@
 |------|------|------|
 | `cocktail_recipes`, `cocktail_ingredients`, `cocktail_recipe_ingredients` | 메뉴 원본. 누구나 읽을 수 있고, 관리자만 고칠 수 있습니다 | `supabase/cocktail_menu.sql` |
 | `cocktail_settings` | 필터 모드(한 행). `strict`이면 부족(low) 재료가 필요한 칵테일도 품절로 보고, `flexible`이면 만들 수 있다고 봅니다 | `supabase/cocktail_menu.sql` |
-| `cocktail_tastings` | 게스트 리뷰(별점, 단맛·신맛·도수 조정 의견, 코멘트, 시험 레시피 채택 의견). 누구나 읽을 수 있습니다 | `supabase/cocktail_tastings.sql` |
+| `cocktail_tastings`, `cocktail_update_tasting()`, `cocktail_delete_tasting()` | 게스트 리뷰(별점, 단맛·신맛·도수 조정 의견, 코멘트, 시험 레시피 채택 의견). 수정 키(`edit_key`)를 뺀 컬럼은 누구나 읽을 수 있습니다. 손님은 수정 키를 넘겨야 하는 두 함수로만 자기 리뷰를 고치거나 지웁니다 | `supabase/cocktail_tastings.sql` |
 | `cocktail_admins`, `cocktail_is_admin()`, `cocktail_add_recipe()`, `cocktail_update_recipe()` | 관리자 계정 목록, 관리자 쓰기 정책, 칵테일과 재료를 한 번에 저장하거나 고치는 함수 | `supabase/cocktail_admin.sql` |
 | `cocktail_events`, `cocktail_orders`, `cocktail_event()`, `cocktail_event_orders()`, `cocktail_cancel_order()` | 파티와 주문. 관리자만 테이블을 읽을 수 있고, 손님은 초대 코드를 넘겨야 하는 두 함수로만 자기 파티와 대기열을 봅니다. 손님의 주문 취소는 취소 키를 넘겨야 하는 함수로만 됩니다 | `supabase/cocktail_events.sql` |
 | `cocktail_preferences` | 파티 전 취향 설문 답변. 못 먹는 재료가 들어갈 수 있어 관리자만 읽을 수 있습니다 | `supabase/cocktail_preferences.sql` |
@@ -41,6 +41,7 @@
 - 재료의 `status`를 `out_of_stock`으로 바꾸면 그 재료가 꼭 필요한 칵테일이 메뉴에서 품절로 표시됩니다.
 - 레시피는 술을 종류 이름의 재료(`gin`, `vodka`, `rum`, `tequila`, `bourbon`, `scotch whisky`, `peated whisky`, `whisky` 등)로 가리키고, 선반의 병(예: Tanqueray)은 레시피와 연결하지 않습니다. 한 종류의 술이 모두 떨어지면 종류 이름의 재료를 `out_of_stock`으로 바꿉니다.
 - `cocktail_recipes.is_trial`을 켠 시험 레시피는 리뷰 양식에서 메뉴 채택 의견도 함께 받습니다. 관리자는 칵테일 추가·수정 양식의 Trial recipe 체크박스로 켜고 끕니다.
+- 손님은 칵테일 상세 화면에서 자기 리뷰의 고치기·지우기 버튼으로 별점, 조정 의견, 코멘트, 채택 의견을 고치거나 리뷰를 지웁니다. 리뷰를 남길 때 브라우저가 리뷰 id와 수정 키를 만들어 보내고 기기에 보관하므로, 리뷰를 남긴 브라우저에서만 버튼이 보입니다. 닉네임, 날짜, 연결된 파티는 바뀌지 않습니다. 이 기능 전에 남긴 리뷰는 수정 키가 없어 손님이 고칠 수 없습니다.
 - Turnstile 위젯은 beer 사이트와 함께 쓰며(호스트 `jeff8287.github.io`), 리뷰 양식은 action `cocktail-tasting`, 주문 양식은 `cocktail-order`, 설문 양식은 `cocktail-preference`로 토큰을 받습니다. 사람 확인은 공개 사이트에서만 통과합니다.
 - `cocktail-submit`의 확인과 저장은 같은 Supabase를 쓰는 프로젝트들의 공용 코드([jeff8287/supabase-shared](https://github.com/jeff8287/supabase-shared))가 합니다. 함수는 그 코드를 커밋 SHA로 고정해 가져오며, 테이블·함수 이름과 DB·Auth 규칙도 그 저장소 README에 있습니다.
 - `master`에 `frontend/` 변경을 올리면 `.github/workflows/deploy.yml`이 테스트, 빌드, 배포를 합니다.
@@ -100,7 +101,7 @@
 insert into public.cocktail_admins (user_id) select id from auth.users where email = '<관리자 이메일>';
 ```
 
-SQL과 함수를 다시 적용할 때:
+SQL과 함수를 다시 적용할 때는 아래 순서를 지킵니다. `cocktail_tastings.sql`은 리뷰의 읽기 권한을 컬럼마다 다시 주면서 `event_id`의 권한을 거두므로, 그 뒤에 `cocktail_events.sql`도 다시 적용해야 합니다.
 
 ```bash
 supabase link --project-ref vhpblcsonyygiyinjbzy

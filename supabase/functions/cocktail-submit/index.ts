@@ -18,11 +18,13 @@ Deno.serve(guestSubmitHandler({
   // The kinds of rows a guest may send. The form renders its Turnstile widget with the action
   // "cocktail-<kind>" (frontend/src/components/ui/TurnstileCheck.tsx).
   kinds: {
+    // The browser picks the tasting's id and an edit key, so the guest can change or delete the tasting
+    // later (cocktail_update_tasting and cocktail_delete_tasting in ../../cocktail_tastings.sql).
     tasting: {
       table: 'cocktail_tastings',
       columns: [
-        'recipe_id', 'event_id', 'tasted_on', 'nickname', 'rating', 'sweetness', 'sourness', 'strength', 'comment',
-        'verdict',
+        'id', 'recipe_id', 'event_id', 'tasted_on', 'nickname', 'rating', 'sweetness', 'sourness', 'strength',
+        'comment', 'verdict', 'edit_key',
       ],
       action: 'cocktail-tasting',
     },
