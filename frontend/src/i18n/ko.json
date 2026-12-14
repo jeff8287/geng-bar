@@ -6,7 +6,8 @@
   "nav": {
     "menu": "메뉴",
     "admin": "관리",
-    "exit": "나가기"
+    "exit": "나가기",
+    "moreProjects": "다른 프로젝트"
   },
   "login": {
     "welcome": "환영합니다! 어떻게 이용하시겠어요?",

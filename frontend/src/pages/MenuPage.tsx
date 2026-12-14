@@ -94,6 +94,12 @@ export default function MenuPage() {
         )}
 
         <CocktailGrid cocktails={displayedCocktails} loading={loading} />
+
+        <p className="px-4 py-6 text-center text-xs">
+          <a href="https://jeff8287.github.io/" className="text-gray-500 underline underline-offset-2 hover:text-bar-gold">
+            {t('nav.moreProjects')}
+          </a>
+        </p>
       </main>
 
       <MobileNav />

@@ -6,7 +6,8 @@
   "nav": {
     "menu": "Menu",
     "admin": "Admin",
-    "exit": "Exit"
+    "exit": "Exit",
+    "moreProjects": "More projects"
   },
   "login": {
     "welcome": "Welcome! How would you like to continue?",
