@@ -7,6 +7,10 @@ interface CocktailGridProps {
   loading?: boolean
 }
 
+// Only the cards on the first screen (two rows of three on a wide screen) fade in.
+// The rest start fully drawn, so a guest who scrolls down never waits for them.
+const ANIMATED_CARD_COUNT = 6
+
 const cardVariants = {
   hidden: { opacity: 0, y: 20 },
   visible: (i: number) => ({
@@ -59,7 +63,7 @@ export default function CocktailGrid({ cocktails, loading }: CocktailGridProps) 
             key={cocktail.id}
             custom={i}
             variants={cardVariants}
-            initial="hidden"
+            initial={i < ANIMATED_CARD_COUNT ? 'hidden' : false}
             animate="visible"
             exit="exit"
             layout
