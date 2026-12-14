@@ -286,6 +286,7 @@
     "inProgress": "In progress",
     "finished": "Finished",
     "mine": "mine",
+    "ready": "Your {{name}} is ready! Pick it up at the bar.",
     "cancel": "Cancel",
     "cancelConfirm": "Cancel your {{name}} order?",
     "cancelDone": "Your order is cancelled.",

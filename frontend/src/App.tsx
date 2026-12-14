@@ -6,6 +6,7 @@ import { EventProvider } from './contexts/EventContext'
 import { FavoritesProvider } from './contexts/FavoritesContext'
 import { ThemeProvider } from './contexts/ThemeContext'
 import ErrorBoundary from './components/ErrorBoundary'
+import OrderReadyNotice from './components/orders/OrderReadyNotice'
 import LoginPage from './pages/LoginPage'
 import MenuPage from './pages/MenuPage'
 import CocktailDetailPage from './pages/CocktailDetailPage'
@@ -183,6 +184,7 @@ export default function App() {
         <Suspense fallback={<LoadingSpinner />}>
         <AppRoutes />
         </Suspense>
+        <OrderReadyNotice />
         <Toaster
           position="bottom-center"
           toastOptions={{

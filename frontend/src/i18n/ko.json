@@ -286,6 +286,7 @@
     "inProgress": "만드는 중",
     "finished": "끝난 주문",
     "mine": "내 주문",
+    "ready": "{{name}} 나왔어요! 바에서 받아 가세요.",
     "cancel": "취소",
     "cancelConfirm": "{{name}} 주문을 취소할까요?",
     "cancelDone": "주문을 취소했습니다.",
