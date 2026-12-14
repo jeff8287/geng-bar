@@ -21,14 +21,11 @@
 | 영역 | 기술 |
 |------|------|
 | Frontend | React 18, TypeScript, Vite, Tailwind CSS, Framer Motion, Recharts |
-| Backend | FastAPI, SQLAlchemy 2.0, Pydantic v2, Alembic |
-| Database | PostgreSQL 15 |
-| Infra | Docker Compose |
 | 공개 사이트 | GitHub Pages, Supabase (Postgres, Edge Function), Cloudflare Turnstile |
 
 ## 공개 사이트와 Supabase
 
-게스트 화면과 관리자 화면 모두 GitHub Pages에서 서비스하고, 데이터는 다른 프로젝트(bjcp-app, beer)와 함께 쓰는 Supabase 프로젝트(ref `vhpblcsonyygiyinjbzy`)에 둡니다. 이 앱의 테이블은 모두 `cocktail_`로 시작합니다. 프런트는 로컬 FastAPI 백엔드를 더 이상 부르지 않습니다.
+게스트 화면과 관리자 화면 모두 GitHub Pages에서 서비스하고, 데이터는 다른 프로젝트(bjcp-app, beer)와 함께 쓰는 Supabase 프로젝트(ref `vhpblcsonyygiyinjbzy`)에 둡니다. 이 앱의 테이블은 모두 `cocktail_`로 시작합니다.
 
 | 대상 | 내용 | 정의 |
 |------|------|------|
@@ -120,18 +117,6 @@ supabase functions deploy cocktail-submit --project-ref vhpblcsonyygiyinjbzy --u
 
 ```
 cocktail/
-├── backend/
-│   ├── app/
-│   │   ├── main.py            # FastAPI 앱 엔트리포인트
-│   │   ├── config.py          # 환경 설정
-│   │   ├── database.py        # DB 연결
-│   │   ├── models/            # SQLAlchemy 모델 (Cocktail, Ingredient, Review, User, Settings)
-│   │   ├── schemas/           # Pydantic 스키마
-│   │   ├── services/          # 비즈니스 로직
-│   │   ├── routers/           # API 라우터 (menu, cocktails, ingredients, reviews, auth, admin)
-│   │   └── seed/              # 초기 데이터 시드
-│   ├── Dockerfile
-│   └── requirements.txt
 ├── frontend/
 │   ├── src/
 │   │   ├── pages/             # LoginPage, MenuPage, CocktailDetailPage, Admin*
@@ -144,35 +129,14 @@ cocktail/
 ├── .github/workflows/         # GitHub Pages 배포
 ├── stock.yaml                 # 보유 재료 목록
 ├── menu-all.md                # 전체 메뉴 데이터
-├── docker-compose.yml
-└── .env.example
+└── recipe.md                  # 레시피 분량
 ```
+
+메뉴와 재고의 원본은 Supabase입니다. `stock.yaml`, `menu-all.md`, `recipe.md`는 예전 로컬 백엔드가 메뉴를 처음 채울 때 읽던 기록이고, 지금은 앱이 읽지 않습니다.
 
 ## 시작하기
 
-### 사전 요구사항
-
-- Docker & Docker Compose
-
-### 실행
-
-```bash
-# 1. 환경변수 설정
-cp .env.example .env
-
-# 2. 컨테이너 빌드 및 실행
-docker compose up -d --build
-
-# 3. 확인
-curl http://localhost:8000/health
-# → {"status": "ok"}
-```
-
-- **Backend API**: http://localhost:8000
-- **API 문서 (Swagger)**: http://localhost:8000/docs
-- **Frontend**: 별도 실행 필요 (아래 참고)
-
-### 프론트엔드 개발 서버
+Node.js와 npm이 필요합니다.
 
 ```bash
 cd frontend
@@ -181,34 +145,7 @@ npm run dev
 # → http://localhost:5173
 ```
 
-프런트는 백엔드 없이 Supabase만으로 동작합니다. 리뷰 등록은 사람 확인 때문에 공개 사이트에서만 됩니다.
-
-## API 엔드포인트
-
-로컬 FastAPI 백엔드의 엔드포인트입니다. 프런트는 더 이상 이 엔드포인트를 부르지 않으며, 백엔드의 로컬 Postgres는 공개 사이트의 메뉴와 연결되어 있지 않습니다.
-
-| Method | Path | 설명 | 인증 |
-|--------|------|------|------|
-| GET | `/health` | 헬스 체크 | - |
-| GET | `/api/menu/` | 칵테일 메뉴 목록 | - |
-| GET | `/api/menu/{id}` | 칵테일 상세 | - |
-| GET | `/api/ingredients/` | 재료 목록 | Admin |
-| GET | `/api/cocktails/` | 칵테일 관리 목록 | Admin |
-| GET | `/api/reviews/{cocktail_id}` | 리뷰 조회 | - |
-| POST | `/api/auth/admin/login` | 관리자 로그인 | - |
-| POST | `/api/auth/guest` | 게스트 접속 | - |
-| GET | `/api/admin/settings` | 앱 설정 조회 | Admin |
-
-## 환경 변수
-
-| 변수 | 기본값 | 설명 |
-|------|--------|------|
-| `DATABASE_URL` | `postgresql://cocktail:cocktail@localhost:5432/cocktail_db` | PostgreSQL 연결 URL |
-| `SECRET_KEY` | `change-me-in-production` | JWT 시크릿 키 |
-| `ADMIN_USERNAME` | `admin` | 관리자 계정 |
-| `ADMIN_PASSWORD` | `admin` | 관리자 비밀번호 |
-| `CORS_ORIGINS` | `*` | 허용 CORS 오리진 |
-| `MEDIA_DIR` | `media/cocktails` | 칵테일 이미지 저장 경로 |
+프런트는 Supabase만으로 동작합니다. 리뷰, 주문, 설문 답변은 사람 확인 때문에 공개 사이트에서만 보낼 수 있습니다.
 
 ## 라이선스
 

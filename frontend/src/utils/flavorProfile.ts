@@ -3,8 +3,8 @@ import type { FlavorProfile, Ingredient } from '../types'
 type Flavor = keyof FlavorProfile
 
 // What marks an ingredient as adding a flavor: its category, its whole name, or a part of its name.
-// These are the lists the menu's first import used (backend/app/services/cocktail_service.py), so new
-// cocktails get profiles on the same scale as the existing ones.
+// These are the lists the old local backend used when it first filled the menu, so new cocktails get
+// profiles on the same scale as the existing ones.
 const FLAVOR_SIGNS: Record<Flavor, { categories: string[]; names: string[]; nameParts: string[] }> = {
   boozy: {
     categories: ['spirit', 'spirits', 'whiskey', 'whisky', 'vodka', 'gin', 'rum', 'tequila', 'brandy'],
