@@ -202,6 +202,10 @@ export default function LoginPage() {
 
       <p className="absolute bottom-6 text-gray-600 text-xs">
         Drink responsibly. Enjoy the night. 🌙
+        {' · '}
+        <a href="https://jeff8287.github.io/" className="underline underline-offset-2 hover:text-gray-400">
+          More projects
+        </a>
       </p>
     </div>
   )
