@@ -111,7 +111,14 @@
     "closed": "The bar is not taking orders now.",
     "outOfStock": "An ingredient just ran out. Please pick another cocktail.",
     "tooMany": "Too many orders are coming in. Please try again in a few minutes.",
-    "submitError": "Could not place the order. Please try again."
+    "submitError": "Could not place the order. Please try again.",
+    "pushButton": "Notify me when it's ready",
+    "pushSaving": "Turning on...",
+    "pushOn": "You will get a notification when it is ready, even with the app closed.",
+    "pushUnsupported": "To get a notification with the app closed, order from the app added to your home screen. On an iPhone, tap Share, then Add to Home Screen.",
+    "pushBlocked": "Notifications are blocked for this site. Allow them in your browser settings.",
+    "pushTooLate": "This order is already done or cancelled.",
+    "pushError": "Could not turn on the notification. Please try again."
   },
   "preference": {
     "bannerButton": "Tell us your taste",

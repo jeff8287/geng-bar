@@ -25,6 +25,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Shows the notification when a guest's drink is ready, also with the app closed.
+        importScripts: ['push-handler.js'],
         // Keeps the last menu the phone loaded, so it still opens when the connection drops.
         runtimeCaching: [
           {

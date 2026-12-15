@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../contexts/AuthContext'
 import { useCreateOrder } from '../../hooks/useOrders'
+import type { PlacedOrder } from '../../api/events'
 import TurnstileCheck from '../ui/TurnstileCheck'
+import NotifyWhenReady from './NotifyWhenReady'
 
 // Picks the message for an order the Edge Function or the database turned down.
 function orderErrorKey(error: unknown): string {
@@ -19,11 +21,12 @@ interface OrderFormProps {
   // The code of the open party the guest was invited to.
   invitationCode: string
   cocktailId: number
+  cocktailName: string
 }
 
 // Lets a guest order the cocktail at the open party. The note and the human check appear once the guest
 // starts an order, so the page does not run a check for everyone who only reads the recipe.
-export default function OrderForm({ invitationCode, cocktailId }: OrderFormProps) {
+export default function OrderForm({ invitationCode, cocktailId, cocktailName }: OrderFormProps) {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { t } = useTranslation()
@@ -34,7 +37,7 @@ export default function OrderForm({ invitationCode, cocktailId }: OrderFormProps
   // Counts failed submissions. Each one needs a new human check, so the check is mounted again.
   const [failedSubmissions, setFailedSubmissions] = useState(0)
   const [error, setError] = useState('')
-  const [ordered, setOrdered] = useState(false)
+  const [placedOrder, setPlacedOrder] = useState<PlacedOrder | null>(null)
 
   const nickname = user?.nickname ?? user?.username ?? 'Guest'
 
@@ -46,11 +49,11 @@ export default function OrderForm({ invitationCode, cocktailId }: OrderFormProps
     }
     setError('')
     try {
-      await createOrder.mutateAsync({
+      const placed = await createOrder.mutateAsync({
         order: { recipe_id: cocktailId, nickname, note: note.trim() },
         turnstileToken,
       })
-      setOrdered(true)
+      setPlacedOrder(placed)
     } catch (submitError) {
       setTurnstileToken('')
       setFailedSubmissions((count) => count + 1)
@@ -58,10 +61,11 @@ export default function OrderForm({ invitationCode, cocktailId }: OrderFormProps
     }
   }
 
-  if (ordered) {
+  if (placedOrder) {
     return (
       <div className="card p-4 text-center">
         <p className="text-emerald-400 font-medium mb-3">{t('order.sent')}</p>
+        <NotifyWhenReady orderId={placedOrder.id} cancelKey={placedOrder.cancelKey} recipeName={cocktailName} />
         <button onClick={() => navigate('/orders')} className="btn-outline py-2 text-sm">
           {t('order.viewQueue')}
         </button>

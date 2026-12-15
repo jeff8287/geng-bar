@@ -34,9 +34,11 @@
 | `cocktail_tastings`, `cocktail_update_tasting()`, `cocktail_delete_tasting()` | 게스트 리뷰(별점, 단맛·신맛·도수 조정 의견, 코멘트, 시험 레시피 채택 의견). 수정 키(`edit_key`)를 뺀 컬럼은 누구나 읽을 수 있습니다. 손님은 수정 키를 넘겨야 하는 두 함수로만 자기 리뷰를 고치거나 지웁니다 | `supabase/cocktail_tastings.sql` |
 | `cocktail_admins`, `cocktail_is_admin()`, `cocktail_add_recipe()`, `cocktail_update_recipe()` | 관리자 계정 목록, 관리자 쓰기 정책, 칵테일과 재료를 한 번에 저장하거나 고치는 함수 | `supabase/cocktail_admin.sql` |
 | `cocktail_events`, `cocktail_orders`, `cocktail_event()`, `cocktail_event_orders()`, `cocktail_cancel_order()` | 파티와 주문. 관리자만 테이블을 읽을 수 있고, 손님은 초대 코드를 넘겨야 하는 두 함수로만 자기 파티와 대기열을 봅니다. 손님의 주문 취소는 취소 키를 넘겨야 하는 함수로만 됩니다 | `supabase/cocktail_events.sql` |
+| `cocktail_order_push`, `cocktail_subscribe_order_push()`, `cocktail_take_order_push()` | 주문이 나오면 알림을 받겠다는 손님 브라우저의 Web Push 구독. 손님은 취소 키를 넘겨야 하는 함수로만 남기고, 테이블은 Edge Function `cocktail-order-push`만 service role로 읽습니다. 하루가 지난 구독은 지웁니다 | `supabase/cocktail_events.sql` |
 | `cocktail_preferences` | 파티 전 취향 설문 답변. 못 먹는 재료가 들어갈 수 있어 관리자만 읽을 수 있습니다 | `supabase/cocktail_preferences.sql` |
 | `cocktail_menu` (view) | 레시피에 제조 가능 여부와 평균 별점을 붙인 메뉴 | `supabase/cocktail_menu_view.sql` |
 | Edge Function `cocktail-submit` | Cloudflare Turnstile 사람 확인을 통과한 리뷰, 주문, 설문 답변만 저장. 브라우저는 테이블에 직접 쓸 수 없습니다 | `supabase/functions/cocktail-submit/` |
+| Edge Function `cocktail-order-push` | 완료된 주문의 구독으로 "나왔어요" 알림을 보내고 그 구독을 지웁니다. 로그인 없이 부를 수 있지만 완료된 주문에만 보냅니다. 서명 키는 함수 시크릿 `COCKTAIL_VAPID_KEYS`에 있고, 공개 키는 `frontend/src/api/orderPush.ts`에도 있습니다 | `supabase/functions/cocktail-order-push/` |
 
 - 재료의 `status`를 `out_of_stock`으로 바꾸면 그 재료가 꼭 필요한 칵테일이 메뉴에서 품절로 표시됩니다.
 - 레시피는 술을 종류 이름의 재료(`gin`, `vodka`, `rum`, `tequila`, `bourbon`, `scotch whisky`, `peated whisky`, `whisky` 등)로 가리킵니다. 선반의 병(예: Tanqueray)은 `cocktail_ingredient_kinds`로 하나 이상의 종류에 연결합니다(예: 피트 스카치 싱글몰트는 `peated whisky`, `scotch whisky`, `whisky`). 병이 연결된 종류의 재고 상태는 병에서 자동으로 정해집니다. 병 하나라도 있으면 in_stock, 있는 병이 모두 부족하면 low, 모두 떨어지면 out_of_stock이고, 관리자가 종류의 상태를 직접 바꿀 수 없습니다. 병이 연결되지 않은 종류(예: `Rye Whiskey`)는 지금처럼 직접 바꿉니다. 관리자는 Inventory의 수정 양식에서 병이 쓰이는 종류(Counts as)를 고릅니다.
@@ -57,6 +59,7 @@
 5. 손님은 주문 현황에서 누가 무엇을 주문했고 어디까지 됐는지 봅니다. 바텐더에게 남긴 메모는 관리자만 봅니다.
 6. 손님은 주문 현황에서 자기 주문이 대기 상태인 동안 취소할 수 있습니다. 주문할 때 브라우저가 주문 id와 취소 키(`cocktail_orders.cancel_key`)를 만들어 보내고 기기에 보관하므로, 주문을 넣은 브라우저에서만 취소 버튼이 보입니다. 바텐더가 만들기 시작한 주문은 취소할 수 없습니다.
    주문을 넣은 브라우저는 파티가 주문을 받는 동안 대기열을 5초마다 읽어, 그 주문이 완료로 바뀌면 어느 화면에 있든 위쪽에 "나왔어요" 알림을 띄웁니다. 앱이 열려 있을 때만 알림이 뜹니다.
+   주문을 넣은 직후 화면의 "나오면 알림 받기"를 누르면 앱을 닫아도 알림이 옵니다. 브라우저가 알림 권한을 묻고 Web Push 구독을 만들어 그 주문에 남기며, 관리자가 Order Queue에서 주문을 완료로 바꾸면 관리자 브라우저가 `cocktail-order-push`를 불러 알림을 보냅니다. iPhone은 홈 화면에 추가한 앱(iOS 16.4 이상)에서만 받을 수 있어, Safari에서는 버튼 대신 안내가 나옵니다. 알림을 누르면 주문 현황이 열립니다.
 7. 관리자는 Order Queue에서 주문을 대기 → 제조 중 → 완료로 넘기거나 취소합니다. 이미 끝났거나 취소된 주문은 상태를 바꿀 수 없습니다.
 
 초대 링크로 들어온 손님이 파티가 주문을 받는 동안 남긴 리뷰에는 그 파티가 함께 기록됩니다(`cocktail_tastings.event_id`). 파티를 닫은 뒤에도 파티 날짜(`held_on`) 다음 날까지 남긴 리뷰는 그 파티에 기록됩니다. 날짜는 손님 기기의 날짜로 판단합니다.
@@ -113,6 +116,7 @@ supabase db query --linked -f supabase/cocktail_events.sql
 supabase db query --linked -f supabase/cocktail_preferences.sql
 supabase db query --linked -f supabase/cocktail_menu_view.sql
 supabase functions deploy cocktail-submit --project-ref vhpblcsonyygiyinjbzy --use-api
+supabase functions deploy cocktail-order-push --project-ref vhpblcsonyygiyinjbzy --use-api
 ```
 
 ## 프로젝트 구조

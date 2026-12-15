@@ -130,7 +130,7 @@ export default function CocktailDetailPage() {
             {invitationCode && event?.status === 'open' && (
               <section className="mb-6">
                 {cocktail.is_available ? (
-                  <OrderForm invitationCode={invitationCode} cocktailId={cocktail.id} />
+                  <OrderForm invitationCode={invitationCode} cocktailId={cocktail.id} cocktailName={cocktail.name} />
                 ) : (
                   <p className="card p-3 text-center text-gray-500 text-sm">{t('order.unavailable')}</p>
                 )}

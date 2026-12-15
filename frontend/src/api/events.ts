@@ -27,14 +27,25 @@ export interface NewOrder {
   note: string
 }
 
+// An order placed in this browser, with the secret cancel key that proves it is the guest's own.
+export interface PlacedOrder {
+  id: string
+  cancelKey: string
+}
+
 // Orders a drink at the party. The database takes it only while the party is open. The browser picks
 // the order's id and a secret cancel key, because the saving function sends neither back.
-export async function createOrder(invitationCode: string, order: NewOrder, turnstileToken: string): Promise<void> {
+export async function createOrder(
+  invitationCode: string,
+  order: NewOrder,
+  turnstileToken: string,
+): Promise<PlacedOrder> {
   const id = crypto.randomUUID()
   const cancelKey = crypto.randomUUID()
   // Kept before the order is sent, so the guest can cancel it even when the reply gets lost.
   rememberCancelKey(id, cancelKey)
   await submitAsGuest('order', { id, event_code: invitationCode, ...order, cancel_key: cancelKey }, turnstileToken)
+  return { id, cancelKey }
 }
 
 // Thrown when a guest cancels an order that is not waiting any more: the bartender has started it, or

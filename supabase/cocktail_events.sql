@@ -171,3 +171,76 @@ $$;
 
 revoke all on function public.cocktail_cancel_order(uuid, text) from public;
 grant execute on function public.cocktail_cancel_order(uuid, text) to anon, authenticated, service_role;
+
+-- Guests who asked to hear when their drink is ready, also with the app closed. The browser that placed
+-- an order leaves the Web Push subscription its push service gave it, and the cocktail-order-push Edge
+-- Function sends the notification there once the bartender marks the order done. Only the function
+-- reads the table, with the service role.
+create table if not exists public.cocktail_order_push (
+  order_id uuid not null references public.cocktail_orders (id) on delete cascade,
+  -- Where the push service takes messages for the browser, and the browser's keys that encrypt them.
+  endpoint text not null check (endpoint ~ '^https://' and char_length(endpoint) <= 1000),
+  p256dh text not null check (char_length(p256dh) between 1 and 200),
+  auth text not null check (char_length(auth) between 1 and 100),
+  -- The notification's text in the guest's language, written by the guest's browser.
+  message text not null check (char_length(message) between 1 and 200),
+  created_at timestamptz not null default now(),
+  primary key (order_id, endpoint)
+);
+
+alter table public.cocktail_order_push enable row level security;
+revoke all on public.cocktail_order_push from anon, authenticated;
+grant all on public.cocktail_order_push to service_role;
+
+-- Keeps the push subscription a guest's browser sends for an order it placed, while the bartender has
+-- not finished the order. The cancel key proves the order is the guest's own, as in
+-- cocktail_cancel_order(). Returns false when there is no such unfinished order. Subscriptions older
+-- than a day belong to parties that are over, so they are removed here.
+create or replace function public.cocktail_subscribe_order_push(
+  for_order uuid,
+  order_cancel_key text,
+  push_endpoint text,
+  push_p256dh text,
+  push_auth text,
+  ready_message text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from public.cocktail_order_push where created_at < now() - interval '1 day';
+  if not exists (
+    select from public.cocktail_orders
+    where id = for_order and cancel_key = order_cancel_key and status in ('pending', 'making')
+  ) then
+    return false;
+  end if;
+  insert into public.cocktail_order_push (order_id, endpoint, p256dh, auth, message)
+  values (for_order, push_endpoint, push_p256dh, push_auth, ready_message)
+  on conflict (order_id, endpoint) do update
+    set p256dh = excluded.p256dh, auth = excluded.auth, message = excluded.message;
+  return true;
+end
+$$;
+
+-- Hands the cocktail-order-push Edge Function the subscriptions of a finished order and removes them in
+-- the same step, so each guest hears once even when the function is called twice. Returns no rows while
+-- the order is not done.
+create or replace function public.cocktail_take_order_push(for_order uuid)
+returns table (endpoint text, p256dh text, auth text, message text)
+language sql
+set search_path = ''
+as $$
+  delete from public.cocktail_order_push asked
+  using public.cocktail_orders ordered
+  where asked.order_id = for_order and ordered.id = asked.order_id and ordered.status = 'done'
+  returning asked.endpoint, asked.p256dh, asked.auth, asked.message
+$$;
+
+revoke all on function public.cocktail_subscribe_order_push(uuid, text, text, text, text, text),
+  public.cocktail_take_order_push(uuid) from public, anon, authenticated;
+grant execute on function public.cocktail_subscribe_order_push(uuid, text, text, text, text, text)
+  to anon, authenticated, service_role;
+grant execute on function public.cocktail_take_order_push(uuid) to service_role;

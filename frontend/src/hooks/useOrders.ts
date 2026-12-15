@@ -3,6 +3,7 @@ import toast from 'react-hot-toast'
 import {
   cancelOrder, createOrder, getEventOrders, getHostEventOrders, getOpenEventOrders, updateOrderStatus, type NewOrder,
 } from '../api/events'
+import { sendOrderReadyNotice } from '../api/orderPush'
 import type { OrderStatus } from '../types'
 
 // Queues change while people watch them, so both are read again every few seconds.
@@ -59,6 +60,11 @@ export function useUpdateOrderStatus() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, status }: { id: string; status: OrderStatus }) => updateOrderStatus(id, status),
+    // A guest who asked for it hears that the drink is ready also with the app closed. Without the
+    // notification the guest still sees the notice while the app is open, so a failure is left alone.
+    onSuccess: (_, { id, status }) => {
+      if (status === 'done') sendOrderReadyNotice(id).catch(() => undefined)
+    },
     // Also after a failure: the guest may have cancelled the order since the queue was read.
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['open-event-orders'] }),
     onError: () => toast.error('Could not update the order. It may have been cancelled.'),
