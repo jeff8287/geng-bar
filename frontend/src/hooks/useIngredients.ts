@@ -5,6 +5,7 @@ import {
   createIngredient,
   updateIngredient,
   deleteIngredient,
+  type IngredientFields,
 } from '../api/ingredients'
 import type { Ingredient } from '../types'
 
@@ -24,12 +25,7 @@ export function useIngredients(options?: { refetchInterval?: number; enabled?: b
 export function useCreateIngredient() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (payload: {
-      name: string
-      category: string
-      subcategory?: string
-      status: 'in_stock' | 'low' | 'out_of_stock'
-    }) => createIngredient(payload),
+    mutationFn: (payload: IngredientFields) => createIngredient(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['ingredients'] })
       toast.success('Ingredient added')
@@ -41,10 +37,13 @@ export function useCreateIngredient() {
 export function useUpdateIngredient() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, payload }: { id: number; payload: Partial<{ name: string; category: string; subcategory?: string; status: 'in_stock' | 'low' | 'out_of_stock' }> }) =>
+    mutationFn: ({ id, payload }: { id: number; payload: Partial<IngredientFields> }) =>
       updateIngredient(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['ingredients'] })
+      // A new status changes what the bar can make, and a new name shows on the cocktails that use it.
+      queryClient.invalidateQueries({ queryKey: ['menu'] })
+      queryClient.invalidateQueries({ queryKey: ['cocktail'] })
       toast.success('Ingredient updated')
     },
     onError: () => toast.error('Failed to update ingredient'),

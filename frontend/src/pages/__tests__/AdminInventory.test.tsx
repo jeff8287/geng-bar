@@ -1,19 +1,27 @@
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import AdminInventory from '../AdminInventory'
 import type { Ingredient } from '../../types'
 
-const ingredient = (id: number, name: string): Ingredient => ({
-  id, name, category: 'Spirits', status: 'in_stock', created_at: '', updated_at: '',
+const ingredient = (id: number, name: string, rest: Partial<Ingredient> = {}): Ingredient => ({
+  id, name, category: 'Spirits', status: 'in_stock', created_at: '', updated_at: '', ...rest,
 })
-const INGREDIENTS = [ingredient(1, 'gin'), ingredient(2, 'Laphroaig 10')]
+const INGREDIENTS = [
+  ingredient(1, 'gin'),
+  ingredient(2, 'Laphroaig 10', { subcategory: 'Single Malt' }),
+  // Beers is not one of the form's categories.
+  ingredient(3, 'Beer', { category: 'Beers' }),
+]
 const deleted: Ingredient[] = []
+const updated: unknown[] = []
+// What saving an ingredient does: succeed, or fail as the database does for a name that is taken.
+let saveIngredient = async (args: unknown) => { updated.push(args) }
 
 vi.mock('../../hooks/useIngredients', () => ({
   useIngredients: () => ({ data: INGREDIENTS, isLoading: false, dataUpdatedAt: 0 }),
   useCreateIngredient: () => ({ isPending: false }),
-  useUpdateIngredient: () => ({ isPending: false }),
+  useUpdateIngredient: () => ({ isPending: false, mutateAsync: (args: unknown) => saveIngredient(args) }),
   useUpdateIngredientStatus: () => ({ isPending: false, mutate: vi.fn() }),
   useDeleteIngredient: () => ({ isPending: false, mutate: (deletedIngredient: Ingredient) => deleted.push(deletedIngredient) }),
 }))
@@ -32,6 +40,8 @@ vi.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'dark'
 describe('AdminInventory', () => {
   beforeEach(() => {
     deleted.length = 0
+    updated.length = 0
+    saveIngredient = async (args: unknown) => { updated.push(args) }
   })
 
   it('tells the host which cocktails use an ingredient instead of deleting it', () => {
@@ -54,5 +64,36 @@ describe('AdminInventory', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete Laphroaig 10' }))
     expect(window.confirm).toHaveBeenCalledWith('Delete "Laphroaig 10"? No recipe uses it.')
     expect(deleted.map((deletedIngredient) => deletedIngredient.name)).toEqual(['Laphroaig 10'])
+  })
+
+  it('opens an ingredient filled in and saves what the host changed', async () => {
+    render(<MemoryRouter><AdminInventory /></MemoryRouter>)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Beer' }))
+    expect(screen.getByText('Edit Ingredient')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Beer')).toBeInTheDocument()
+    // The category the list does not have is still chosen, so saving keeps it.
+    expect(screen.getByDisplayValue('Beers')).toBeInTheDocument()
+    // One subcategory field.
+    expect(screen.getAllByPlaceholderText('e.g. London Dry, Single Malt')).toHaveLength(1)
+    fireEvent.change(screen.getByDisplayValue('Beer'), { target: { value: ' Lager ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(updated).toEqual([
+      { id: 3, payload: { name: 'Lager', category: 'Beers', subcategory: null, status: 'in_stock' } },
+    ]))
+    await waitFor(() => expect(screen.queryByText('Edit Ingredient')).not.toBeInTheDocument())
+  })
+
+  it('says so when the new name is taken', async () => {
+    saveIngredient = async () => { throw { code: '23505' } }
+    render(<MemoryRouter><AdminInventory /></MemoryRouter>)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Laphroaig 10' }))
+    expect(screen.getByDisplayValue('Single Malt')).toBeInTheDocument()
+    fireEvent.change(screen.getByDisplayValue('Laphroaig 10'), { target: { value: 'gin' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('Another ingredient is already called "gin".')).toBeInTheDocument()
   })
 })

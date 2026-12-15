@@ -16,12 +16,15 @@ const STATUS_CYCLE: Record<string, 'in_stock' | 'low' | 'out_of_stock'> = {
 interface InventoryTableProps {
   ingredients: Ingredient[]
   filterCategory?: string
+  // Called when the host asks to change an ingredient. Without it the table has no edit buttons.
+  onEdit?: (ingredient: Ingredient) => void
   // Called when the host asks to delete an ingredient. Without it the table has no delete buttons.
   onDelete?: (ingredient: Ingredient) => void
 }
 
-export default function InventoryTable({ ingredients, filterCategory, onDelete }: InventoryTableProps) {
+export default function InventoryTable({ ingredients, filterCategory, onEdit, onDelete }: InventoryTableProps) {
   const statusMutation = useUpdateIngredientStatus()
+  const hasActions = onEdit || onDelete
 
   const filtered = filterCategory && filterCategory !== 'all'
     ? ingredients.filter((i) => i.category === filterCategory)
@@ -49,9 +52,9 @@ export default function InventoryTable({ ingredients, filterCategory, onDelete }
             <th className="py-2 px-3 text-gray-400 font-medium hidden sm:table-cell">Category</th>
             <th className="py-2 px-3 text-gray-400 font-medium hidden md:table-cell">Subcategory</th>
             <th className="py-2 px-3 text-gray-400 font-medium">Status</th>
-            {onDelete && (
+            {hasActions && (
               <th className="py-2 px-3">
-                <span className="sr-only">Delete</span>
+                <span className="sr-only">Actions</span>
               </th>
             )}
           </tr>
@@ -81,16 +84,28 @@ export default function InventoryTable({ ingredients, filterCategory, onDelete }
                     {isUpdating ? '...' : config.label}
                   </button>
                 </td>
-                {onDelete && (
-                  <td className="py-3 px-3 text-right">
-                    <button
-                      onClick={() => onDelete(ingredient)}
-                      className="text-gray-500 hover:text-red-400 transition-colors text-sm p-1"
-                      aria-label={'Delete ' + ingredient.name}
-                      title="Delete"
-                    >
-                      🗑
-                    </button>
+                {hasActions && (
+                  <td className="py-3 px-3 text-right whitespace-nowrap">
+                    {onEdit && (
+                      <button
+                        onClick={() => onEdit(ingredient)}
+                        className="text-gray-500 hover:text-bar-gold transition-colors text-sm p-1"
+                        aria-label={'Edit ' + ingredient.name}
+                        title="Edit"
+                      >
+                        ✏️
+                      </button>
+                    )}
+                    {onDelete && (
+                      <button
+                        onClick={() => onDelete(ingredient)}
+                        className="text-gray-500 hover:text-red-400 transition-colors text-sm p-1"
+                        aria-label={'Delete ' + ingredient.name}
+                        title="Delete"
+                      >
+                        🗑
+                      </button>
+                    )}
                   </td>
                 )}
               </tr>

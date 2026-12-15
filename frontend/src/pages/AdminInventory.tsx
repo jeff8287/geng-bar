@@ -9,10 +9,11 @@ import { useCocktailFacts } from '../hooks/useCocktailFacts'
 import { useIngredients, useCreateIngredient, useUpdateIngredient, useDeleteIngredient } from '../hooks/useIngredients'
 import type { Ingredient } from '../types'
 
-interface CreateIngredientPayload {
+// What the form holds. An empty subcategory is saved as none.
+interface IngredientForm {
   name: string
   category: string
-  subcategory?: string
+  subcategory: string
   status: 'in_stock' | 'low' | 'out_of_stock'
 }
 
@@ -21,7 +22,10 @@ const CATEGORIES = ['all', 'Spirits', 'Liqueurs', 'Juices', 'Bitters', 'Herbs', 
 // How many cocktails the message about an ingredient that recipes use names.
 const MAX_NAMED_COCKTAILS = 10
 
-const EMPTY_FORM: CreateIngredientPayload = {
+// Postgres reports a broken unique rule with this code. For ingredients the rule is "one name, one row".
+const UNIQUE_VIOLATION = '23505'
+
+const EMPTY_FORM: IngredientForm = {
   name: '',
   category: 'Spirits',
   subcategory: '',
@@ -37,11 +41,13 @@ export default function AdminInventory() {
   const [filterCategory, setFilterCategory] = useState('all')
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
-  const [form, setForm] = useState<CreateIngredientPayload>(EMPTY_FORM)
+  const [form, setForm] = useState<IngredientForm>(EMPTY_FORM)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
 
   const saving = createMutation.isPending || updateMutation.isPending
+  // An ingredient saved with a category the list does not have, such as Beers, keeps it when changed.
+  const categoryChoices = [...new Set([...CATEGORIES.filter((c) => c !== 'all'), form.category])]
 
   function openAddForm() {
     setEditingId(null)
@@ -50,19 +56,41 @@ export default function AdminInventory() {
     setError('')
   }
 
+  function openEditForm(ingredient: Ingredient) {
+    setEditingId(ingredient.id)
+    setForm({
+      name: ingredient.name,
+      category: ingredient.category,
+      subcategory: ingredient.subcategory ?? '',
+      status: ingredient.status,
+    })
+    setShowForm(true)
+    setError('')
+  }
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
     if (!form.name.trim()) return
     setError('')
+    const fields = {
+      name: form.name.trim(),
+      category: form.category,
+      subcategory: form.subcategory.trim() || null,
+      status: form.status,
+    }
     try {
       if (editingId !== null) {
-        await updateMutation.mutateAsync({ id: editingId, payload: form })
+        await updateMutation.mutateAsync({ id: editingId, payload: fields })
       } else {
-        await createMutation.mutateAsync(form)
+        await createMutation.mutateAsync(fields)
       }
       setShowForm(false)
-    } catch {
-      setError('Could not save ingredient.')
+    } catch (saveError) {
+      setError(
+        (saveError as { code?: string }).code === UNIQUE_VIOLATION
+          ? 'Another ingredient is already called "' + fields.name + '".'
+          : 'Could not save ingredient.'
+      )
     }
   }
 
@@ -152,6 +180,7 @@ export default function AdminInventory() {
             ) : (
               <InventoryTable
                 ingredients={displayed}
+                onEdit={openEditForm}
                 onDelete={handleDelete}
               />
             )}
@@ -184,7 +213,7 @@ export default function AdminInventory() {
                         onChange={(e) => setForm({ ...form, category: e.target.value })}
                         className="input-field text-sm"
                       >
-                        {CATEGORIES.filter((c) => c !== 'all').map((c) => (
+                        {categoryChoices.map((c) => (
                           <option key={c} value={c}>{c}</option>
                         ))}
                       </select>
@@ -194,7 +223,7 @@ export default function AdminInventory() {
                       <select
                         value={form.status}
                         onChange={(e) =>
-                          setForm({ ...form, status: e.target.value as CreateIngredientPayload['status'] })
+                          setForm({ ...form, status: e.target.value as IngredientForm['status'] })
                         }
                         className="input-field text-sm"
                       >
@@ -208,20 +237,10 @@ export default function AdminInventory() {
                     <label className="block text-xs text-gray-400 mb-1">Subcategory</label>
                     <input
                       type="text"
-                      value={form.subcategory ?? ''}
+                      value={form.subcategory}
                       onChange={(e) => setForm({ ...form, subcategory: e.target.value })}
                       className="input-field text-sm"
-                      placeholder="e.g. London Dry"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs text-gray-400 mb-1">Subcategory</label>
-                    <input
-                      type="text"
-                      value={form.subcategory ?? ''}
-                      onChange={(e) => setForm({ ...form, subcategory: e.target.value })}
-                      className="input-field text-sm"
-                      placeholder="e.g. Bourbon, Single Malt"
+                      placeholder="e.g. London Dry, Single Malt"
                     />
                   </div>
                   {error && <p className="text-red-400 text-xs">{error}</p>}

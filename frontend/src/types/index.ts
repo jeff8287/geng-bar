@@ -92,7 +92,7 @@ export interface Ingredient {
   id: number
   name: string
   category: string
-  subcategory?: string
+  subcategory?: string | null
   status: 'in_stock' | 'low' | 'out_of_stock'
   created_at: string
   updated_at: string
