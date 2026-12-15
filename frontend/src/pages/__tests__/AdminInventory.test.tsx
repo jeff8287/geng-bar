@@ -89,7 +89,7 @@ describe('AdminInventory', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(updated).toEqual([
-      { id: 4, payload: { name: 'Flaky Salt', category: 'Spices', subcategory: null, status: 'in_stock' } },
+      { id: 4, payload: { name: 'Flaky Salt', name_ko: null, category: 'Spices', subcategory: null, status: 'in_stock' } },
     ]))
     await waitFor(() => expect(screen.queryByText('Edit Ingredient')).not.toBeInTheDocument())
   })

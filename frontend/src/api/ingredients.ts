@@ -2,7 +2,7 @@ import { supabase } from './supabase'
 import type { Ingredient } from '../types'
 
 // What the host can set on an ingredient.
-export type IngredientFields = Pick<Ingredient, 'name' | 'category' | 'subcategory' | 'status'>
+export type IngredientFields = Pick<Ingredient, 'name' | 'name_ko' | 'category' | 'subcategory' | 'status'>
 
 // Every ingredient the bar knows, in stock or not.
 export async function getIngredients(): Promise<Ingredient[]> {

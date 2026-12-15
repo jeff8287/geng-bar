@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import { getAvailableIngredients } from '../../api/cocktails'
 import type { Ingredient } from '../../types'
+import { ingredientName } from '../../utils/ingredientName'
 import Modal from '../ui/Modal'
 
 const SLOT_TICK = 70
@@ -18,7 +19,7 @@ interface SlotItem {
   isSpirit: boolean
 }
 
-function buildSlotPool(ingredients: Ingredient[]): SlotItem[] {
+function buildSlotPool(ingredients: Ingredient[], language: string): SlotItem[] {
   const items: SlotItem[] = []
   const seenSpiritSubs = new Set<string>()
 
@@ -41,7 +42,7 @@ function buildSlotPool(ingredients: Ingredient[]): SlotItem[] {
       // Specific ingredient (non-spirit, or spirit etc)
       items.push({
         id: `ing-${ing.id}`,
-        displayName: ing.name,
+        displayName: ingredientName(ing, language),
         category: ing.category,
         isSpirit: isSpiritCategory,
       })
@@ -139,7 +140,7 @@ function pick3(pool: SlotItem[]): [SlotItem | null, SlotItem | null, SlotItem | 
 }
 
 export default function IngredientSlotMachine() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [open, setOpen] = useState(false)
   const [spinning, setSpinning] = useState(false)
   const [done, setDone] = useState(false)
@@ -155,7 +156,7 @@ export default function IngredientSlotMachine() {
     staleTime: 60_000,
   })
 
-  const pool = useMemo(() => buildSlotPool(ingredients), [ingredients])
+  const pool = useMemo(() => buildSlotPool(ingredients, i18n.language), [ingredients, i18n.language])
 
   const cleanup = useCallback(() => {
     timersRef.current.forEach(t => clearTimeout(t))

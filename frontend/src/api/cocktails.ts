@@ -23,7 +23,7 @@ export async function getCocktailDetail(id: number): Promise<CocktailDetail> {
     supabase.from('cocktail_menu').select('*').eq('id', id).single(),
     supabase
       .from('cocktail_recipe_ingredients')
-      .select('ingredient_id, amount, unit, is_optional, ingredient:cocktail_ingredients(name)')
+      .select('ingredient_id, amount, unit, is_optional, ingredient:cocktail_ingredients(name, name_ko)')
       .eq('recipe_id', id)
       .order('ingredient_id'),
   ])
@@ -33,6 +33,7 @@ export async function getCocktailDetail(id: number): Promise<CocktailDetail> {
     ingredient_id: link.ingredient_id,
     // Each link points at one ingredient, which Supabase returns as a nested object.
     ingredient_name: (link.ingredient as unknown as { name: string }).name,
+    ingredient_name_ko: (link.ingredient as unknown as { name_ko: string | null }).name_ko,
     amount: link.amount,
     unit: link.unit,
     is_optional: link.is_optional,

@@ -39,6 +39,7 @@ export interface CocktailDetail {
 export interface CocktailIngredientResponse {
   ingredient_id: number
   ingredient_name?: string
+  ingredient_name_ko?: string | null
   amount?: string
   unit?: string
   is_optional: boolean
@@ -91,6 +92,8 @@ export interface EventReview extends Review {
 export interface Ingredient {
   id: number
   name: string
+  // The name in Korean, which guests see while the app is in Korean
+  name_ko?: string | null
   category: string
   subcategory?: string | null
   status: 'in_stock' | 'low' | 'out_of_stock'

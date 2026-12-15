@@ -9,9 +9,10 @@ import { useCocktailFacts } from '../hooks/useCocktailFacts'
 import { useIngredients, useCreateIngredient, useUpdateIngredient, useDeleteIngredient } from '../hooks/useIngredients'
 import type { Ingredient } from '../types'
 
-// What the form holds. An empty subcategory is saved as none.
+// What the form holds. An empty Korean name or subcategory is saved as none.
 interface IngredientForm {
   name: string
+  name_ko: string
   category: string
   subcategory: string
   status: 'in_stock' | 'low' | 'out_of_stock'
@@ -27,6 +28,7 @@ const UNIQUE_VIOLATION = '23505'
 
 const EMPTY_FORM: IngredientForm = {
   name: '',
+  name_ko: '',
   category: 'Spirits',
   subcategory: '',
   status: 'in_stock',
@@ -60,6 +62,7 @@ export default function AdminInventory() {
     setEditingId(ingredient.id)
     setForm({
       name: ingredient.name,
+      name_ko: ingredient.name_ko ?? '',
       category: ingredient.category,
       subcategory: ingredient.subcategory ?? '',
       status: ingredient.status,
@@ -74,6 +77,7 @@ export default function AdminInventory() {
     setError('')
     const fields = {
       name: form.name.trim(),
+      name_ko: form.name_ko.trim() || null,
       category: form.category,
       subcategory: form.subcategory.trim() || null,
       status: form.status,
@@ -114,7 +118,8 @@ export default function AdminInventory() {
 
   const displayed = ingredients.filter((i) => {
     const matchCat = filterCategory === 'all' || i.category === filterCategory
-    const matchSearch = !search || i.name.toLowerCase().includes(search.toLowerCase())
+    const matchSearch =
+      !search || [i.name, i.name_ko ?? ''].some((name) => name.toLowerCase().includes(search.toLowerCase()))
     return matchCat && matchSearch
   })
 
@@ -203,6 +208,16 @@ export default function AdminInventory() {
                       placeholder="e.g. Gin"
                       required
                       autoFocus
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-gray-400 mb-1">Korean name</label>
+                    <input
+                      type="text"
+                      value={form.name_ko}
+                      onChange={(e) => setForm({ ...form, name_ko: e.target.value })}
+                      className="input-field text-sm"
+                      placeholder="e.g. 진"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">

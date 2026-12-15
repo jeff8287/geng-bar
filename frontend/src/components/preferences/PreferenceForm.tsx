@@ -8,6 +8,8 @@ import { useMenu } from '../../hooks/useMenu'
 import { useCreatePreference } from '../../hooks/usePreferences'
 import type { NewPreference } from '../../api/preferences'
 import { recommendCocktails } from '../../utils/recommend'
+import { ingredientName } from '../../utils/ingredientName'
+import type { Ingredient } from '../../types'
 import { sentPreferenceFor } from '../../utils/sentPreferences'
 import { MultiChoiceButtons } from '../ui/ChoiceButtons'
 import TurnstileCheck from '../ui/TurnstileCheck'
@@ -47,7 +49,7 @@ interface PreferenceFormProps {
 export default function PreferenceForm({ invitationCode }: PreferenceFormProps) {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { data: cocktails = [] } = useMenu()
   const { data: ingredients = [] } = useIngredients()
   const cocktailFacts = useCocktailFacts()
@@ -79,6 +81,12 @@ export default function PreferenceForm({ invitationCode }: PreferenceFormProps) 
   // no recipe names, such as one brand of gin, would leave every cocktail in the suggestions.
   const recipeIngredientIds = new Set(cocktailFacts.flatMap((facts) => facts.ingredientIds))
   const recipeIngredients = ingredients.filter((ingredient) => recipeIngredientIds.has(ingredient.id))
+  // Guests see an ingredient's Korean name while the app is in Korean, and find it by either name.
+  const pickable = (choices: Ingredient[]) =>
+    choices.map((ingredient) => {
+      const shown = ingredientName(ingredient, i18n.language)
+      return { id: ingredient.id, name: shown, otherName: shown === ingredient.name ? undefined : ingredient.name }
+    })
 
   function startEditing() {
     setStepIndex(0)
@@ -207,7 +215,7 @@ export default function PreferenceForm({ invitationCode }: PreferenceFormProps) 
           <p className="text-sm text-gray-400">{t('preference.cannotHaveLabel')}</p>
           <p className="text-gray-500 text-xs mb-2">{t('preference.cannotHaveHint')}</p>
           <NamePicker
-            items={recipeIngredients}
+            items={pickable(recipeIngredients)}
             chosenIds={cannotHaveIngredients}
             onChange={setCannotHaveIngredients}
             max={MAX_PICKED_NAMES}
@@ -282,7 +290,7 @@ export default function PreferenceForm({ invitationCode }: PreferenceFormProps) 
         <>
           <p className="text-gray-400 text-xs">{t('preference.steps.ingredients.hint')}</p>
           <NamePicker
-            items={ingredients}
+            items={pickable(ingredients)}
             chosenIds={likedIngredients}
             onChange={setLikedIngredients}
             max={MAX_PICKED_NAMES}

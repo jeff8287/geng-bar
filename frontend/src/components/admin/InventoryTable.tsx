@@ -65,7 +65,10 @@ export default function InventoryTable({ ingredients, filterCategory, onEdit, on
             const isUpdating = statusMutation.isPending && statusMutation.variables?.id === ingredient.id
             return (
               <tr key={ingredient.id} className="hover:bg-bar-card/50 transition-colors">
-                <td className="py-3 px-3 text-white font-medium">{ingredient.name}</td>
+                <td className="py-3 px-3 text-white font-medium">
+                  {ingredient.name}
+                  {ingredient.name_ko && <span className="block text-gray-500 text-xs font-normal">{ingredient.name_ko}</span>}
+                </td>
                 <td className="py-3 px-3 text-gray-400 hidden sm:table-cell capitalize">
                   {ingredient.category}
                 </td>

@@ -15,6 +15,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useBarEvent } from '../contexts/EventContext'
 import AvailabilityBadge from '../components/menu/AvailabilityBadge'
 import { getCocktailImageUrl } from '../utils/cocktailImage'
+import { ingredientName } from '../utils/ingredientName'
 
 function parseSteps(instructions: string): string[] {
   const byNewline = instructions.split(/\n+/).map(s => s.trim()).filter(Boolean)
@@ -29,7 +30,7 @@ export default function CocktailDetailPage() {
   const numId = id ? Number(id) : undefined
   const { isAdmin } = useAuth()
   const { invitationCode, event } = useBarEvent()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { data: cocktail, isLoading: loading, error: cocktailError } = useCocktailDetail(numId)
   const { data: reviews = [] } = useReviews(numId)
   const { data: allIngredients = [] } = useIngredients({ refetchInterval: 30_000, enabled: isAdmin })
@@ -144,6 +145,8 @@ export default function CocktailDetailPage() {
               <div className="space-y-2">
                 {cocktail.ingredients.map((ing) => {
                   const stock = ingredientStockMap.get(ing.ingredient_id)
+                  const name = ing.ingredient_name ?? `Ingredient #${ing.ingredient_id}`
+                  const shownName = ingredientName({ name, name_ko: ing.ingredient_name_ko }, i18n.language)
                   return (
                     <div
                       key={`${ing.ingredient_id}`}
@@ -151,7 +154,9 @@ export default function CocktailDetailPage() {
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="text-white text-sm">
-                          {ing.ingredient_name ?? `Ingredient #${ing.ingredient_id}`}
+                          {shownName}
+                          {/* The instructions name ingredients in English. */}
+                          {shownName !== name && <span className="text-gray-500 text-xs ml-1">{name}</span>}
                           {ing.is_optional && (
                             <span className="text-gray-600 text-xs ml-1">(optional)</span>
                           )}

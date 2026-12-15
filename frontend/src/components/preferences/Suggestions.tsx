@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import AvailabilityBadge from '../menu/AvailabilityBadge'
 import type { Ingredient } from '../../types'
 import type { Recommendation } from '../../utils/recommend'
+import { ingredientName } from '../../utils/ingredientName'
 
 // How many reasons one suggestion shows.
 const MAX_REASONS = 4
@@ -18,14 +19,14 @@ interface SuggestionsProps {
 // Lists cocktails suggested for a guest, each with why it fits. A tap opens the cocktail's page.
 export default function Suggestions({ recommendations, ingredients, showAvailability = false }: SuggestionsProps) {
   const navigate = useNavigate()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
 
   // The reasons in the order a bartender would give them: an ingredient the guest named, a cocktail
   // the guest picked, then the picks the cocktail fits.
   function reasons(recommendation: Recommendation): string[] {
     const likedIngredients = ingredients
       .filter((ingredient) => recommendation.likedIngredientIds.includes(ingredient.id))
-      .map((ingredient) => t('preference.suggestions.withIngredient', { name: ingredient.name }))
+      .map((ingredient) => t('preference.suggestions.withIngredient', { name: ingredientName(ingredient, i18n.language) }))
     const alike = recommendation.similarTo
       ? [t('preference.suggestions.similarTo', { name: recommendation.similarTo.name })]
       : []

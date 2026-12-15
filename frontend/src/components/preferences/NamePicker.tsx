@@ -5,8 +5,9 @@ import { useTranslation } from 'react-i18next'
 const MAX_MATCHES = 6
 
 interface NamePickerProps {
-  // What the guest can pick from, such as the menu's cocktails.
-  items: { id: number; name: string }[]
+  // What the guest can pick from, such as the menu's cocktails. An item with another name, such as an
+  // ingredient shown in Korean, is also found by that name, which the matches show in small type.
+  items: { id: number; name: string; otherName?: string }[]
   chosenIds: number[]
   onChange: (chosenIds: number[]) => void
   // How many items the guest can pick.
@@ -24,9 +25,11 @@ export default function NamePicker({ items, chosenIds, onChange, max, searchPlac
   const chosen = items.filter((item) => chosenIds.includes(item.id))
   const full = chosenIds.length >= max
   const searchedName = search.trim().toLowerCase()
+  const isMatch = (item: NamePickerProps['items'][number]) =>
+    [item.name, item.otherName ?? ''].some((name) => name.toLowerCase().includes(searchedName))
   const matches = searchedName
     ? items
-        .filter((item) => !chosenIds.includes(item.id) && item.name.toLowerCase().includes(searchedName))
+        .filter((item) => !chosenIds.includes(item.id) && isMatch(item))
         .slice(0, MAX_MATCHES)
     : []
 
@@ -68,6 +71,7 @@ export default function NamePicker({ items, chosenIds, onChange, max, searchPlac
           className="w-full text-left card px-3 py-2 text-sm text-white hover:border-bar-gold/40 transition-colors"
         >
           {item.name}
+          {item.otherName && <span className="text-gray-500 text-xs ml-2">{item.otherName}</span>}
         </button>
       ))}
     </div>
