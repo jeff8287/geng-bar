@@ -5,12 +5,13 @@ import MobileNav from '../components/layout/MobileNav'
 import AvailabilityBadge from '../components/menu/AvailabilityBadge'
 import { LEVELS, QUESTION_IDS, type QuestionId } from '../components/preferences/questions'
 import Suggestions from '../components/preferences/Suggestions'
-import { useCocktailFacts } from '../hooks/useCocktailFacts'
+import { useCocktailFacts, useRecipeIngredients } from '../hooks/useCocktailFacts'
 import { useEvents } from '../hooks/useEvents'
 import { useIngredients } from '../hooks/useIngredients'
 import { useMenu } from '../hooks/useMenu'
 import { usePreferences } from '../hooks/usePreferences'
 import { recommendCocktails } from '../utils/recommend'
+import { shoppingList } from '../utils/shoppingList'
 import type { Preference } from '../types'
 
 // A guest who answers twice keeps only the newer answer. The answers come oldest first, so a later
@@ -68,6 +69,7 @@ export default function AdminEventPreferences() {
   const { data: answers = [], isLoading } = usePreferences(event?.code)
   const { data: cocktails = [] } = useMenu()
   const { data: ingredients = [] } = useIngredients()
+  const { data: recipeIngredients = [] } = useRecipeIngredients()
   const cocktailFacts = useCocktailFacts()
 
   const guests = latestAnswerPerGuest(answers)
@@ -78,6 +80,7 @@ export default function AdminEventPreferences() {
     cocktails
   ).slice(0, 10)
   const wantedCocktails = countPickedItems(guests.flatMap((guest) => guest.wanted_recipes), cocktails)
+  const toGet = shoppingList(wantedCocktails, ingredients, recipeIngredients)
   const likedIngredients = countPickedItems(guests.flatMap((guest) => guest.liked_ingredients), ingredients)
   const guestsWithLimits = guests.filter((guest) => guest.cannot_have_ingredients.length > 0 || guest.cannot_have)
   const cocktailNames = new Map(cocktails.map((cocktail) => [cocktail.id, cocktail.name]))
@@ -124,6 +127,39 @@ export default function AdminEventPreferences() {
                     </li>
                   ))}
                 </ul>
+              </section>
+            )}
+
+            {wantedCocktails.length > 0 && (
+              <section className="card p-4">
+                <h2 className="font-semibold text-white text-sm">To buy</h2>
+                <p className="text-gray-500 text-xs mb-2">
+                  What the cocktails guests picked need and the bar is out of or running low on.
+                </p>
+                {toGet.length === 0 ? (
+                  <p className="text-emerald-400 text-sm">Nothing. The bar has every ingredient they need.</p>
+                ) : (
+                  <ul className="divide-y divide-bar-border">
+                    {toGet.map(({ ingredient, cocktails: neededFor, optional }) => (
+                      <li key={ingredient.id} className="flex items-start justify-between gap-3 py-2">
+                        <div className="min-w-0">
+                          <p className="text-white text-sm">
+                            {ingredient.name}
+                            {optional && <span className="text-gray-500 text-xs"> (optional)</span>}
+                          </p>
+                          <p className="text-gray-500 text-xs">
+                            {neededFor.map((cocktail) => cocktail.name + ' × ' + cocktail.guests).join(', ')}
+                          </p>
+                        </div>
+                        <AvailabilityBadge
+                          available={ingredient.status !== 'out_of_stock'}
+                          size="sm"
+                          label={ingredient.status === 'low' ? 'Low' : undefined}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </section>
             )}
 

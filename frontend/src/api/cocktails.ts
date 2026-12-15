@@ -58,7 +58,7 @@ export async function getAvailableIngredients(): Promise<Ingredient[]> {
 export async function getRecipeIngredients(): Promise<RecipeIngredient[]> {
   const { data, error } = await supabase
     .from('cocktail_recipe_ingredients')
-    .select('recipe_id, ingredient_id, amount, unit')
+    .select('recipe_id, ingredient_id, amount, unit, is_optional')
   if (error) throw error
   return data
 }

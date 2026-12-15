@@ -51,6 +51,8 @@ export interface RecipeIngredient {
   ingredient_id: number
   amount: string | null
   unit: string | null
+  // Whether the cocktail can be made without it, as with a garnish
+  is_optional?: boolean
 }
 
 export interface FlavorProfile {
