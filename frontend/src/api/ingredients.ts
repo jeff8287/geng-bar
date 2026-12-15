@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { Ingredient } from '../types'
+import type { Ingredient, IngredientKind } from '../types'
 
 // What the host can set on an ingredient.
 export type IngredientFields = Pick<Ingredient, 'name' | 'name_ko' | 'category' | 'subcategory' | 'status'>
@@ -29,5 +29,18 @@ export async function updateIngredient(id: number, fields: Partial<IngredientFie
 // Deletes an ingredient. The database refuses while a recipe uses it (supabase/cocktail_menu.sql).
 export async function deleteIngredient(id: number): Promise<void> {
   const { error } = await supabase.from('cocktail_ingredients').delete().eq('id', id).select().single()
+  if (error) throw error
+}
+
+// Which kinds each bottle counts as. A kind with bottles takes its status from them (supabase/cocktail_menu.sql).
+export async function getIngredientKinds(): Promise<IngredientKind[]> {
+  const { data, error } = await supabase.from('cocktail_ingredient_kinds').select('bottle_id, kind_id')
+  if (error) throw error
+  return data
+}
+
+// Sets the kinds a bottle counts as, all at once (supabase/cocktail_admin.sql).
+export async function setIngredientKinds(bottleId: number, kindIds: number[]): Promise<void> {
+  const { error } = await supabase.rpc('cocktail_set_ingredient_kinds', { bottle: bottleId, kinds: kindIds })
   if (error) throw error
 }

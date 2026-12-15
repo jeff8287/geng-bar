@@ -16,13 +16,19 @@ const STATUS_CYCLE: Record<string, 'in_stock' | 'low' | 'out_of_stock'> = {
 interface InventoryTableProps {
   ingredients: Ingredient[]
   filterCategory?: string
+  // The names of the kinds each bottle counts as, by bottle id
+  kindNamesByBottle?: Map<number, string[]>
+  // How many bottles each kind has, by kind id. A kind with bottles takes its status from them.
+  bottleCountByKind?: Map<number, number>
   // Called when the host asks to change an ingredient. Without it the table has no edit buttons.
   onEdit?: (ingredient: Ingredient) => void
   // Called when the host asks to delete an ingredient. Without it the table has no delete buttons.
   onDelete?: (ingredient: Ingredient) => void
 }
 
-export default function InventoryTable({ ingredients, filterCategory, onEdit, onDelete }: InventoryTableProps) {
+export default function InventoryTable({
+  ingredients, filterCategory, kindNamesByBottle, bottleCountByKind, onEdit, onDelete,
+}: InventoryTableProps) {
   const statusMutation = useUpdateIngredientStatus()
   const hasActions = onEdit || onDelete
 
@@ -63,11 +69,16 @@ export default function InventoryTable({ ingredients, filterCategory, onEdit, on
           {filtered.map((ingredient) => {
             const config = STATUS_CONFIG[ingredient.status]
             const isUpdating = statusMutation.isPending && statusMutation.variables?.id === ingredient.id
+            const kindNames = kindNamesByBottle?.get(ingredient.id) ?? []
+            const bottleCount = bottleCountByKind?.get(ingredient.id) ?? 0
             return (
               <tr key={ingredient.id} className="hover:bg-bar-card/50 transition-colors">
                 <td className="py-3 px-3 text-white font-medium">
                   {ingredient.name}
                   {ingredient.name_ko && <span className="block text-gray-500 text-xs font-normal">{ingredient.name_ko}</span>}
+                  {kindNames.length > 0 && (
+                    <span className="block text-gray-500 text-xs font-normal">counts as {kindNames.join(', ')}</span>
+                  )}
                 </td>
                 <td className="py-3 px-3 text-gray-400 hidden sm:table-cell capitalize">
                   {ingredient.category}
@@ -76,16 +87,26 @@ export default function InventoryTable({ ingredients, filterCategory, onEdit, on
                   {ingredient.subcategory ?? '—'}
                 </td>
                 <td className="py-3 px-3">
-                  <button
-                    onClick={() => handleStatusToggle(ingredient)}
-                    disabled={isUpdating}
-                    className={`badge border cursor-pointer hover:opacity-80 transition-opacity ${config.classes} ${
-                      isUpdating ? 'opacity-50 cursor-not-allowed' : ''
-                    }`}
-                    title="Click to cycle status"
-                  >
-                    {isUpdating ? '...' : config.label}
-                  </button>
+                  {bottleCount > 0 ? (
+                    // The kind's status follows its bottles, so tapping it would change nothing.
+                    <span
+                      className={`badge border ${config.classes}`}
+                      title={'Follows its ' + bottleCount + ' bottle' + (bottleCount === 1 ? '' : 's')}
+                    >
+                      {config.label} · auto
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => handleStatusToggle(ingredient)}
+                      disabled={isUpdating}
+                      className={`badge border cursor-pointer hover:opacity-80 transition-opacity ${config.classes} ${
+                        isUpdating ? 'opacity-50 cursor-not-allowed' : ''
+                      }`}
+                      title="Click to cycle status"
+                    >
+                      {isUpdating ? '...' : config.label}
+                    </button>
+                  )}
                 </td>
                 {hasActions && (
                   <td className="py-3 px-3 text-right whitespace-nowrap">

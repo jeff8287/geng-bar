@@ -29,7 +29,7 @@
 
 | 대상 | 내용 | 정의 |
 |------|------|------|
-| `cocktail_recipes`, `cocktail_ingredients`, `cocktail_recipe_ingredients` | 메뉴 원본. 누구나 읽을 수 있고, 관리자만 고칠 수 있습니다 | `supabase/cocktail_menu.sql` |
+| `cocktail_recipes`, `cocktail_ingredients`, `cocktail_recipe_ingredients`, `cocktail_ingredient_kinds` | 메뉴 원본과 선반의 병이 어느 술 종류로 쓰이는지. 누구나 읽을 수 있고, 관리자만 고칠 수 있습니다 | `supabase/cocktail_menu.sql` |
 | `cocktail_settings` | 필터 모드(한 행). `strict`이면 부족(low) 재료가 필요한 칵테일도 품절로 보고, `flexible`이면 만들 수 있다고 봅니다 | `supabase/cocktail_menu.sql` |
 | `cocktail_tastings`, `cocktail_update_tasting()`, `cocktail_delete_tasting()` | 게스트 리뷰(별점, 단맛·신맛·도수 조정 의견, 코멘트, 시험 레시피 채택 의견). 수정 키(`edit_key`)를 뺀 컬럼은 누구나 읽을 수 있습니다. 손님은 수정 키를 넘겨야 하는 두 함수로만 자기 리뷰를 고치거나 지웁니다 | `supabase/cocktail_tastings.sql` |
 | `cocktail_admins`, `cocktail_is_admin()`, `cocktail_add_recipe()`, `cocktail_update_recipe()` | 관리자 계정 목록, 관리자 쓰기 정책, 칵테일과 재료를 한 번에 저장하거나 고치는 함수 | `supabase/cocktail_admin.sql` |
@@ -39,7 +39,8 @@
 | Edge Function `cocktail-submit` | Cloudflare Turnstile 사람 확인을 통과한 리뷰, 주문, 설문 답변만 저장. 브라우저는 테이블에 직접 쓸 수 없습니다 | `supabase/functions/cocktail-submit/` |
 
 - 재료의 `status`를 `out_of_stock`으로 바꾸면 그 재료가 꼭 필요한 칵테일이 메뉴에서 품절로 표시됩니다.
-- 레시피는 술을 종류 이름의 재료(`gin`, `vodka`, `rum`, `tequila`, `bourbon`, `scotch whisky`, `peated whisky`, `whisky` 등)로 가리키고, 선반의 병(예: Tanqueray)은 레시피와 연결하지 않습니다. 한 종류의 술이 모두 떨어지면 종류 이름의 재료를 `out_of_stock`으로 바꿉니다.
+- 레시피는 술을 종류 이름의 재료(`gin`, `vodka`, `rum`, `tequila`, `bourbon`, `scotch whisky`, `peated whisky`, `whisky` 등)로 가리킵니다. 선반의 병(예: Tanqueray)은 `cocktail_ingredient_kinds`로 하나 이상의 종류에 연결합니다(예: 피트 스카치 싱글몰트는 `peated whisky`, `scotch whisky`, `whisky`). 병이 연결된 종류의 재고 상태는 병에서 자동으로 정해집니다. 병 하나라도 있으면 in_stock, 있는 병이 모두 부족하면 low, 모두 떨어지면 out_of_stock이고, 관리자가 종류의 상태를 직접 바꿀 수 없습니다. 병이 연결되지 않은 종류(예: `Rye Whiskey`)는 지금처럼 직접 바꿉니다. 관리자는 Inventory의 수정 양식에서 병이 쓰이는 종류(Counts as)를 고릅니다.
+- 재료에는 한글 이름(`cocktail_ingredients.name_ko`)이 있습니다. 앱이 한국어일 때 손님 화면(칵테일 상세의 재료, 취향 설문의 재료 고르기, 추천 이유, 랜덤 재료 믹스)은 한글 이름을 보여 주고, 재료 고르기는 한글과 영어 이름 모두로 찾습니다. 칵테일 상세의 재료 목록은 만드는 법이 영어라서 영어 이름도 작게 함께 보여 줍니다.
 - `cocktail_recipes.is_trial`을 켠 시험 레시피는 리뷰 양식에서 메뉴 채택 의견도 함께 받습니다. 관리자는 칵테일 추가·수정 양식의 Trial recipe 체크박스로 켜고 끕니다.
 - 손님은 칵테일 상세 화면에서 자기 리뷰의 고치기·지우기 버튼으로 별점, 조정 의견, 코멘트, 채택 의견을 고치거나 리뷰를 지웁니다. 리뷰를 남길 때 브라우저가 리뷰 id와 수정 키를 만들어 보내고 기기에 보관하므로, 리뷰를 남긴 브라우저에서만 버튼이 보입니다. 닉네임, 날짜, 연결된 파티는 바뀌지 않습니다. 이 기능 전에 남긴 리뷰는 수정 키가 없어 손님이 고칠 수 없습니다.
 - Turnstile 위젯은 beer 사이트와 함께 쓰며(호스트 `jeff8287.github.io`), 리뷰 양식은 action `cocktail-tasting`, 주문 양식은 `cocktail-order`, 설문 양식은 `cocktail-preference`로 토큰을 받습니다. 사람 확인은 공개 사이트에서만 통과합니다.

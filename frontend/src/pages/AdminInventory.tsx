@@ -5,23 +5,33 @@ import MobileNav from '../components/layout/MobileNav'
 import InventoryTable from '../components/admin/InventoryTable'
 import Modal from '../components/ui/Modal'
 import Button from '../components/ui/Button'
+import NamePicker from '../components/preferences/NamePicker'
 import { useCocktailFacts } from '../hooks/useCocktailFacts'
-import { useIngredients, useCreateIngredient, useUpdateIngredient, useDeleteIngredient } from '../hooks/useIngredients'
+import {
+  useIngredients, useCreateIngredient, useUpdateIngredient, useDeleteIngredient, useIngredientKinds,
+  useSetIngredientKinds,
+} from '../hooks/useIngredients'
 import type { Ingredient } from '../types'
 
-// What the form holds. An empty Korean name or subcategory is saved as none.
+// What the form holds. An empty Korean name or subcategory is saved as none. kindIds are the kinds the
+// ingredient counts as when it is a bottle on the shelf, such as gin for Tanqueray.
 interface IngredientForm {
   name: string
   name_ko: string
   category: string
   subcategory: string
   status: 'in_stock' | 'low' | 'out_of_stock'
+  kindIds: number[]
 }
 
 const CATEGORIES = ['all', 'Spirits', 'Liqueurs', 'Juices', 'Bitters', 'Herbs', 'Fruits', 'Syrups', 'Beers', 'Other']
 
 // How many cocktails the message about an ingredient that recipes use names.
 const MAX_NAMED_COCKTAILS = 10
+
+// How many kinds a bottle can count as, and how many bottles the form names for a kind.
+const MAX_KINDS = 5
+const MAX_NAMED_BOTTLES = 5
 
 // Postgres reports a broken unique rule with this code. For ingredients the rule is "one name, one row".
 const UNIQUE_VIOLATION = '23505'
@@ -32,6 +42,7 @@ const EMPTY_FORM: IngredientForm = {
   category: 'Spirits',
   subcategory: '',
   status: 'in_stock',
+  kindIds: [],
 }
 
 export default function AdminInventory() {
@@ -39,6 +50,8 @@ export default function AdminInventory() {
   const createMutation = useCreateIngredient()
   const updateMutation = useUpdateIngredient()
   const deleteMutation = useDeleteIngredient()
+  const { data: kindLinks = [] } = useIngredientKinds()
+  const setKindsMutation = useSetIngredientKinds()
   const cocktailFacts = useCocktailFacts()
   const [filterCategory, setFilterCategory] = useState('all')
   const [showForm, setShowForm] = useState(false)
@@ -47,9 +60,22 @@ export default function AdminInventory() {
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
 
-  const saving = createMutation.isPending || updateMutation.isPending
+  const saving = createMutation.isPending || updateMutation.isPending || setKindsMutation.isPending
   // An ingredient saved with a category the list does not have keeps it when changed.
   const categoryChoices = [...new Set([...CATEGORIES.filter((c) => c !== 'all'), form.category])]
+
+  const ingredientNames = new Map(ingredients.map((ingredient) => [ingredient.id, ingredient.name]))
+  const kindIdsOf = (bottleId: number) => kindLinks.filter((link) => link.bottle_id === bottleId).map((link) => link.kind_id)
+  const bottleIdsOf = (kindId: number) => kindLinks.filter((link) => link.kind_id === kindId).map((link) => link.bottle_id)
+  const kindNamesByBottle = new Map(
+    ingredients.map((ingredient) => [ingredient.id, kindIdsOf(ingredient.id).flatMap((id) => ingredientNames.get(id) ?? [])])
+  )
+  const bottleCountByKind = new Map(ingredients.map((ingredient) => [ingredient.id, bottleIdsOf(ingredient.id).length]))
+  // A bottle counts as a kind that recipes name, never as itself.
+  const recipeIngredientIds = new Set(cocktailFacts.flatMap((facts) => facts.ingredientIds))
+  const kindChoices = ingredients.filter((ingredient) => recipeIngredientIds.has(ingredient.id) && ingredient.id !== editingId)
+  // The bottles whose status the ingredient being edited takes, when it is a kind with bottles.
+  const editedKindBottles = editingId === null ? [] : bottleIdsOf(editingId).flatMap((id) => ingredientNames.get(id) ?? [])
 
   function openAddForm() {
     setEditingId(null)
@@ -66,6 +92,7 @@ export default function AdminInventory() {
       category: ingredient.category,
       subcategory: ingredient.subcategory ?? '',
       status: ingredient.status,
+      kindIds: kindIdsOf(ingredient.id),
     })
     setShowForm(true)
     setError('')
@@ -83,11 +110,11 @@ export default function AdminInventory() {
       status: form.status,
     }
     try {
-      if (editingId !== null) {
-        await updateMutation.mutateAsync({ id: editingId, payload: fields })
-      } else {
-        await createMutation.mutateAsync(fields)
-      }
+      const saved =
+        editingId !== null
+          ? await updateMutation.mutateAsync({ id: editingId, payload: fields })
+          : await createMutation.mutateAsync(fields)
+      await setKindsMutation.mutateAsync({ bottleId: saved.id, kindIds: form.kindIds })
       setShowForm(false)
     } catch (saveError) {
       setError(
@@ -185,6 +212,8 @@ export default function AdminInventory() {
             ) : (
               <InventoryTable
                 ingredients={displayed}
+                kindNamesByBottle={kindNamesByBottle}
+                bottleCountByKind={bottleCountByKind}
                 onEdit={openEditForm}
                 onDelete={handleDelete}
               />
@@ -240,7 +269,8 @@ export default function AdminInventory() {
                         onChange={(e) =>
                           setForm({ ...form, status: e.target.value as IngredientForm['status'] })
                         }
-                        className="input-field text-sm"
+                        disabled={editedKindBottles.length > 0}
+                        className="input-field text-sm disabled:opacity-50"
                       >
                         <option value="in_stock">In Stock</option>
                         <option value="low">Low</option>
@@ -248,6 +278,13 @@ export default function AdminInventory() {
                       </select>
                     </div>
                   </div>
+                  {editedKindBottles.length > 0 && (
+                    <p className="text-gray-500 text-xs">
+                      The status follows its bottles: {editedKindBottles.slice(0, MAX_NAMED_BOTTLES).join(', ')}
+                      {editedKindBottles.length > MAX_NAMED_BOTTLES && ' and ' + (editedKindBottles.length - MAX_NAMED_BOTTLES) + ' more'}
+                      . It is in stock while any of them is.
+                    </p>
+                  )}
                   <div>
                     <label className="block text-xs text-gray-400 mb-1">Subcategory</label>
                     <input
@@ -256,6 +293,20 @@ export default function AdminInventory() {
                       onChange={(e) => setForm({ ...form, subcategory: e.target.value })}
                       className="input-field text-sm"
                       placeholder="e.g. London Dry, Single Malt"
+                    />
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-400">Counts as</p>
+                    <p className="text-gray-500 text-xs mb-1">
+                      For a bottle: the kinds recipes name that it can stand in for, such as gin for Tanqueray.
+                    </p>
+                    <NamePicker
+                      items={kindChoices}
+                      chosenIds={form.kindIds}
+                      onChange={(kindIds) => setForm({ ...form, kindIds })}
+                      max={MAX_KINDS}
+                      searchPlaceholder="Search kinds, e.g. gin"
+                      fullMessage={'Up to ' + MAX_KINDS + ' kinds'}
                     />
                   </div>
                   {error && <p className="text-red-400 text-xs">{error}</p>}

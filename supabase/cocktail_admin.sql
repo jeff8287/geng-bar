@@ -55,10 +55,31 @@ create policy "cocktail hosts change settings" on public.cocktail_settings
   for update to authenticated
   using ((select public.cocktail_is_admin())) with check ((select public.cocktail_is_admin()));
 
+drop policy if exists "cocktail hosts change ingredient kinds" on public.cocktail_ingredient_kinds;
+create policy "cocktail hosts change ingredient kinds" on public.cocktail_ingredient_kinds
+  for all to authenticated
+  using ((select public.cocktail_is_admin())) with check ((select public.cocktail_is_admin()));
+
 grant insert, update, delete
   on public.cocktail_ingredients, public.cocktail_recipes, public.cocktail_recipe_ingredients
   to authenticated;
 grant update on public.cocktail_settings to authenticated;
+grant insert, delete on public.cocktail_ingredient_kinds to authenticated;
+
+-- Sets the kinds a bottle counts as, all at once. The function runs with the caller's permissions, so the
+-- policies above let only hosts use it. The kinds' statuses follow (cocktail_menu.sql).
+create or replace function public.cocktail_set_ingredient_kinds(bottle bigint, kinds bigint[]) returns void
+language sql
+set search_path = ''
+as $$
+  delete from public.cocktail_ingredient_kinds where bottle_id = bottle and kind_id <> all (kinds);
+  insert into public.cocktail_ingredient_kinds (bottle_id, kind_id)
+  select bottle, kind from unnest(kinds) as kind
+  on conflict do nothing;
+$$;
+
+revoke all on function public.cocktail_set_ingredient_kinds(bigint, bigint[]) from public, anon;
+grant execute on function public.cocktail_set_ingredient_kinds(bigint, bigint[]) to authenticated, service_role;
 
 -- Adds a recipe together with its ingredients, so a failure leaves nothing half-saved. The function runs
 -- with the caller's permissions, so the policies above let only hosts use it. Returns the new recipe's id.

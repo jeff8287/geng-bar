@@ -13,16 +13,26 @@ const INGREDIENTS = [
   ingredient(3, 'Beer', { category: 'Beers' }),
   // Spices is not one of the form's categories.
   ingredient(4, 'Smoked Salt', { category: 'Spices' }),
+  // A bottle of gin. Gin, which recipes name, takes its status from it.
+  ingredient(7, 'Tanqueray'),
 ]
+const KIND_LINKS = [{ bottle_id: 7, kind_id: 1 }]
 const deleted: Ingredient[] = []
 const updated: unknown[] = []
+const kindsSet: unknown[] = []
 // What saving an ingredient does: succeed, or fail as the database does for a name that is taken.
-let saveIngredient = async (args: unknown) => { updated.push(args) }
+const savedAsAsked = async (args: { id: number }) => {
+  updated.push(args)
+  return { id: args.id }
+}
+let saveIngredient: (args: { id: number }) => Promise<{ id: number }> = savedAsAsked
 
 vi.mock('../../hooks/useIngredients', () => ({
   useIngredients: () => ({ data: INGREDIENTS, isLoading: false, dataUpdatedAt: 0 }),
   useCreateIngredient: () => ({ isPending: false }),
-  useUpdateIngredient: () => ({ isPending: false, mutateAsync: (args: unknown) => saveIngredient(args) }),
+  useUpdateIngredient: () => ({ isPending: false, mutateAsync: (args: { id: number }) => saveIngredient(args) }),
+  useIngredientKinds: () => ({ data: KIND_LINKS }),
+  useSetIngredientKinds: () => ({ isPending: false, mutateAsync: async (args: unknown) => { kindsSet.push(args) } }),
   useUpdateIngredientStatus: () => ({ isPending: false, mutate: vi.fn() }),
   useDeleteIngredient: () => ({ isPending: false, mutate: (deletedIngredient: Ingredient) => deleted.push(deletedIngredient) }),
 }))
@@ -42,7 +52,8 @@ describe('AdminInventory', () => {
   beforeEach(() => {
     deleted.length = 0
     updated.length = 0
-    saveIngredient = async (args: unknown) => { updated.push(args) }
+    kindsSet.length = 0
+    saveIngredient = savedAsAsked
   })
 
   it('tells the host which cocktails use an ingredient instead of deleting it', () => {
@@ -91,6 +102,7 @@ describe('AdminInventory', () => {
     await waitFor(() => expect(updated).toEqual([
       { id: 4, payload: { name: 'Flaky Salt', name_ko: null, category: 'Spices', subcategory: null, status: 'in_stock' } },
     ]))
+    expect(kindsSet).toEqual([{ bottleId: 4, kindIds: [] }])
     await waitFor(() => expect(screen.queryByText('Edit Ingredient')).not.toBeInTheDocument())
   })
 
@@ -104,5 +116,23 @@ describe('AdminInventory', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('Another ingredient is already called "gin".')).toBeInTheDocument()
+  })
+
+  it('shows which kind a bottle counts as and that the kind follows its bottles', async () => {
+    render(<MemoryRouter><AdminInventory /></MemoryRouter>)
+
+    expect(screen.getByText('counts as gin')).toBeInTheDocument()
+    // The kind's status cannot be tapped: it follows the bottle.
+    expect(screen.getByText('In Stock · auto')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit gin' }))
+    expect(screen.getByText(/The status follows its bottles: Tanqueray/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    // The bottle opens with gin picked, and saving keeps it.
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Tanqueray' }))
+    expect(screen.getByRole('button', { name: 'Remove gin' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(kindsSet).toEqual([{ bottleId: 7, kindIds: [1] }]))
   })
 })

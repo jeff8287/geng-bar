@@ -62,6 +62,18 @@ alter table public.cocktail_recipe_ingredients
   add constraint cocktail_recipe_ingredients_ingredient_id_fkey
     foreign key (ingredient_id) references public.cocktail_ingredients (id) on delete restrict;
 
+-- Which kinds of ingredient a bottle on the shelf counts as. Recipes name kinds, such as gin or scotch
+-- whisky, and a bottle such as Tanqueray counts as gin. A bottle can count as several kinds: a peated
+-- Islay single malt is peated whisky, scotch whisky and whisky.
+create table if not exists public.cocktail_ingredient_kinds (
+  bottle_id bigint not null references public.cocktail_ingredients (id) on delete cascade,
+  kind_id bigint not null references public.cocktail_ingredients (id) on delete cascade,
+  primary key (bottle_id, kind_id),
+  check (bottle_id <> kind_id)
+);
+
+create index if not exists cocktail_ingredient_kinds_kind_idx on public.cocktail_ingredient_kinds (kind_id);
+
 -- How the menu decides what the bar can make. The table holds one row.
 create table if not exists public.cocktail_settings (
   id boolean primary key default true check (id),
@@ -98,11 +110,95 @@ create trigger cocktail_settings_touch
   before update on public.cocktail_settings
   for each row execute function public.cocktail_touch_updated_at();
 
+-- The status a kind takes from its bottles: in stock while any bottle is, low while the best of them is
+-- low, and out of stock once every bottle is. Null for a kind without bottles, whose status the host sets.
+create or replace function public.cocktail_kind_status(kind_ingredient_id bigint) returns text
+language sql
+stable
+set search_path = ''
+as $$
+  select case
+    when count(*) = 0 then null
+    when bool_or(bottle.status = 'in_stock') then 'in_stock'
+    when bool_or(bottle.status = 'low') then 'low'
+    else 'out_of_stock'
+  end
+  from public.cocktail_ingredient_kinds link
+  join public.cocktail_ingredients bottle on bottle.id = link.bottle_id
+  where link.kind_id = kind_ingredient_id
+$$;
+
+-- A kind with bottles keeps the status its bottles give it, even when the host sets another.
+create or replace function public.cocktail_ingredients_follow_bottles() returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.status := coalesce(public.cocktail_kind_status(new.id), new.status);
+  return new;
+end
+$$;
+
+drop trigger if exists cocktail_ingredients_follow_bottles on public.cocktail_ingredients;
+create trigger cocktail_ingredients_follow_bottles
+  before update of status on public.cocktail_ingredients
+  for each row execute function public.cocktail_ingredients_follow_bottles();
+
+-- Brings the status of the given kinds up to date with their bottles. Kinds without bottles stay.
+create or replace function public.cocktail_refresh_kind_status(kind_ids bigint[]) returns void
+language sql
+set search_path = ''
+as $$
+  update public.cocktail_ingredients kind
+  set status = public.cocktail_kind_status(kind.id)
+  where kind.id = any (kind_ids)
+    and public.cocktail_kind_status(kind.id) is not null
+    and kind.status is distinct from public.cocktail_kind_status(kind.id)
+$$;
+
+-- When a bottle's status changes, so does the status of every kind it counts as.
+create or replace function public.cocktail_ingredients_refresh_kinds() returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  perform public.cocktail_refresh_kind_status(
+    array(select link.kind_id from public.cocktail_ingredient_kinds link where link.bottle_id = new.id)
+  );
+  return null;
+end
+$$;
+
+drop trigger if exists cocktail_ingredients_refresh_kinds on public.cocktail_ingredients;
+create trigger cocktail_ingredients_refresh_kinds
+  after update of status on public.cocktail_ingredients
+  for each row when (old.status is distinct from new.status)
+  execute function public.cocktail_ingredients_refresh_kinds();
+
+-- And when a bottle starts or stops counting as a kind, including when the bottle is deleted.
+create or replace function public.cocktail_ingredient_kinds_refresh() returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  perform public.cocktail_refresh_kind_status(
+    array[case when tg_op = 'DELETE' then old.kind_id else new.kind_id end]
+  );
+  return null;
+end
+$$;
+
+drop trigger if exists cocktail_ingredient_kinds_refresh on public.cocktail_ingredient_kinds;
+create trigger cocktail_ingredient_kinds_refresh
+  after insert or delete on public.cocktail_ingredient_kinds
+  for each row execute function public.cocktail_ingredient_kinds_refresh();
+
 -- Anyone can read the menu. Only hosts can change it; cocktail_admin.sql gives them that right.
 alter table public.cocktail_ingredients enable row level security;
 alter table public.cocktail_recipes enable row level security;
 alter table public.cocktail_recipe_ingredients enable row level security;
 alter table public.cocktail_settings enable row level security;
+alter table public.cocktail_ingredient_kinds enable row level security;
 
 drop policy if exists "cocktail ingredients are public" on public.cocktail_ingredients;
 create policy "cocktail ingredients are public" on public.cocktail_ingredients
@@ -120,12 +216,19 @@ drop policy if exists "cocktail settings are public" on public.cocktail_settings
 create policy "cocktail settings are public" on public.cocktail_settings
   for select to anon, authenticated using (true);
 
+drop policy if exists "cocktail ingredient kinds are public" on public.cocktail_ingredient_kinds;
+create policy "cocktail ingredient kinds are public" on public.cocktail_ingredient_kinds
+  for select to anon, authenticated using (true);
+
 revoke all
-  on public.cocktail_ingredients, public.cocktail_recipes, public.cocktail_recipe_ingredients, public.cocktail_settings
+  on public.cocktail_ingredients, public.cocktail_recipes, public.cocktail_recipe_ingredients, public.cocktail_settings,
+    public.cocktail_ingredient_kinds
   from anon, authenticated;
 grant select
-  on public.cocktail_ingredients, public.cocktail_recipes, public.cocktail_recipe_ingredients, public.cocktail_settings
+  on public.cocktail_ingredients, public.cocktail_recipes, public.cocktail_recipe_ingredients, public.cocktail_settings,
+    public.cocktail_ingredient_kinds
   to anon, authenticated;
 grant all
-  on public.cocktail_ingredients, public.cocktail_recipes, public.cocktail_recipe_ingredients, public.cocktail_settings
+  on public.cocktail_ingredients, public.cocktail_recipes, public.cocktail_recipe_ingredients, public.cocktail_settings,
+    public.cocktail_ingredient_kinds
   to service_role;

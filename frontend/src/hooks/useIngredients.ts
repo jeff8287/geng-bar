@@ -5,6 +5,8 @@ import {
   createIngredient,
   updateIngredient,
   deleteIngredient,
+  getIngredientKinds,
+  setIngredientKinds,
   type IngredientFields,
 } from '../api/ingredients'
 import type { Ingredient } from '../types'
@@ -31,6 +33,24 @@ export function useCreateIngredient() {
       toast.success('Ingredient added')
     },
     onError: () => toast.error('Failed to add ingredient'),
+  })
+}
+
+// Which kinds each bottle counts as.
+export function useIngredientKinds() {
+  return useQuery({ queryKey: ['ingredient-kinds'], queryFn: getIngredientKinds })
+}
+
+// Sets the kinds a bottle counts as. The kinds' statuses follow, and with them what the bar can make.
+export function useSetIngredientKinds() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ bottleId, kindIds }: { bottleId: number; kindIds: number[] }) => setIngredientKinds(bottleId, kindIds),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['ingredient-kinds'] })
+      queryClient.invalidateQueries({ queryKey: ['ingredients'] })
+      queryClient.invalidateQueries({ queryKey: ['menu'] })
+    },
   })
 }
 

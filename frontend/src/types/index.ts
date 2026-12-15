@@ -101,6 +101,12 @@ export interface Ingredient {
   updated_at: string
 }
 
+// A bottle on the shelf counting as a kind of ingredient that recipes name, such as Tanqueray as gin
+export interface IngredientKind {
+  bottle_id: number
+  kind_id: number
+}
+
 export interface AppSettings {
   filter_mode: 'strict' | 'flexible'
   updated_at: string
