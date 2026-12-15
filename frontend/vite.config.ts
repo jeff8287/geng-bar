@@ -9,8 +9,9 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      // The app registers the service worker itself (src/main.tsx), so it can reload onto a new build.
-      injectRegister: false,
+      // The app registers the service worker itself (src/main.tsx), so it can reload onto a new build. The
+      // default injectRegister ('auto') then adds no script of its own, and keeps the worker taking over
+      // at once (skipWaiting, clientsClaim), which the reload waits for.
       manifest: {
         name: '庚 Bar',
         short_name: '庚Bar',
