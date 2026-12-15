@@ -17,7 +17,7 @@ interface IngredientForm {
   status: 'in_stock' | 'low' | 'out_of_stock'
 }
 
-const CATEGORIES = ['all', 'Spirits', 'Liqueurs', 'Juices', 'Bitters', 'Herbs', 'Fruits', 'Syrups', 'Other']
+const CATEGORIES = ['all', 'Spirits', 'Liqueurs', 'Juices', 'Bitters', 'Herbs', 'Fruits', 'Syrups', 'Beers', 'Other']
 
 // How many cocktails the message about an ingredient that recipes use names.
 const MAX_NAMED_COCKTAILS = 10
@@ -46,7 +46,7 @@ export default function AdminInventory() {
   const [search, setSearch] = useState('')
 
   const saving = createMutation.isPending || updateMutation.isPending
-  // An ingredient saved with a category the list does not have, such as Beers, keeps it when changed.
+  // An ingredient saved with a category the list does not have keeps it when changed.
   const categoryChoices = [...new Set([...CATEGORIES.filter((c) => c !== 'all'), form.category])]
 
   function openAddForm() {

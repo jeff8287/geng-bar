@@ -10,8 +10,9 @@ const ingredient = (id: number, name: string, rest: Partial<Ingredient> = {}): I
 const INGREDIENTS = [
   ingredient(1, 'gin'),
   ingredient(2, 'Laphroaig 10', { subcategory: 'Single Malt' }),
-  // Beers is not one of the form's categories.
   ingredient(3, 'Beer', { category: 'Beers' }),
+  // Spices is not one of the form's categories.
+  ingredient(4, 'Smoked Salt', { category: 'Spices' }),
 ]
 const deleted: Ingredient[] = []
 const updated: unknown[] = []
@@ -66,21 +67,29 @@ describe('AdminInventory', () => {
     expect(deleted.map((deletedIngredient) => deletedIngredient.name)).toEqual(['Laphroaig 10'])
   })
 
+  it('lists the beers under their own category', () => {
+    render(<MemoryRouter><AdminInventory /></MemoryRouter>)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Beers' }))
+    expect(screen.getByText('Beer')).toBeInTheDocument()
+    expect(screen.queryByText('gin')).not.toBeInTheDocument()
+  })
+
   it('opens an ingredient filled in and saves what the host changed', async () => {
     render(<MemoryRouter><AdminInventory /></MemoryRouter>)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Beer' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Smoked Salt' }))
     expect(screen.getByText('Edit Ingredient')).toBeInTheDocument()
-    expect(screen.getByDisplayValue('Beer')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Smoked Salt')).toBeInTheDocument()
     // The category the list does not have is still chosen, so saving keeps it.
-    expect(screen.getByDisplayValue('Beers')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Spices')).toBeInTheDocument()
     // One subcategory field.
     expect(screen.getAllByPlaceholderText('e.g. London Dry, Single Malt')).toHaveLength(1)
-    fireEvent.change(screen.getByDisplayValue('Beer'), { target: { value: ' Lager ' } })
+    fireEvent.change(screen.getByDisplayValue('Smoked Salt'), { target: { value: ' Flaky Salt ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(updated).toEqual([
-      { id: 3, payload: { name: 'Lager', category: 'Beers', subcategory: null, status: 'in_stock' } },
+      { id: 4, payload: { name: 'Flaky Salt', category: 'Spices', subcategory: null, status: 'in_stock' } },
     ]))
     await waitFor(() => expect(screen.queryByText('Edit Ingredient')).not.toBeInTheDocument())
   })
